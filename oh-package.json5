@@ -1,5 +1,5 @@
 {
-  "modelVersion": "6.1.1",
+  "modelVersion": "26.0.1",
   "description": "Please describe the basic information.",
   "dependencies": {
     "pangu_cjk": "^0.0.3",
@@ -7,7 +7,7 @@
   },
   "devDependencies": {
     "@ohos/hamock": "1.0.0",
-    "@ohos/hypium": "1.0.28"
+    "@ohos/hypium": "1.0.30"
   },
   "dynamicDependencies": {}
 }

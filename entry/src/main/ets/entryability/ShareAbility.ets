@@ -63,20 +63,22 @@ export default class ShareAbility extends ShareExtensionAbility {
   }
 
   private async decodeImageBarcode(imageUri: string): Promise<string> {
-    try {
-      const options: scanBarcode.ScanOptions = {
-        scanTypes: [scanCore.ScanType.QR_CODE],
-        enableMultiMode: true,
-        enableAlbum: true,
-      };
-      const inputImage: detectBarcode.InputImage = { uri: imageUri };
-      const results = await detectBarcode.decode(inputImage, options);
-      if (results.length > 0) {
-        return results[0].originalValue;
+    if (canIUse('SystemCapability.Multimedia.Scan.ScanBarcode')) {
+      try {
+        const options: scanBarcode.ScanOptions = {
+          scanTypes: [scanCore.ScanType.QR_CODE],
+          enableMultiMode: true,
+          enableAlbum: true,
+        };
+        const inputImage: detectBarcode.InputImage = { uri: imageUri };
+        const results = await detectBarcode.decode(inputImage, options);
+        if (results.length > 0) {
+          return results[0].originalValue;
+        }
+      } catch (e) {
+        const err = e as BusinessError;
+        hilog.error(0x0000, 'ShareAbility', `decodeImageBarcode failed: ${err.code} ${err.message}`);
       }
-    } catch (e) {
-      const err = e as BusinessError;
-      hilog.error(0x0000, 'ShareAbility', `decodeImageBarcode failed: ${err.code} ${err.message}`);
     }
     return '';
   }
