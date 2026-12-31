@@ -20,6 +20,7 @@ import { PreferencesHelper } from '../utils/PreferencesHelper';
 import { SwitchItem } from '../components/PreferenceGroup';
 import { buildTitleBarOpts, getMaterialLevel } from '../components/TitleBarBuilder';
 import { createTitleBarSearchMaterial } from '../components/ImmersiveLight';
+import { windowLayout } from '../utils/ResponsiveLayout';
 
 class SearchBarParams {
   placeholder: Resource;
@@ -69,7 +70,7 @@ struct TitleBarSearchContent {
     }
     .width('100%')
     .height(56)
-    .padding({ left: 16, right: 16 })
+    .padding({ left: windowLayout.horizontalMargin, right: windowLayout.horizontalMargin })
     .justifyContent(FlexAlign.Center)
   }
 }
@@ -364,7 +365,11 @@ struct RuleGroupPage {
       }
       .width('100%')
       .height('100%')
-      .padding({ left: 16, right: 16, bottom: 24 })
+      .padding({
+        left: windowLayout.horizontalMargin,
+        right: windowLayout.horizontalMargin,
+        bottom: 24,
+      })
       .clip(false)
       .cachedCount(12, true)
       .edgeEffect(EdgeEffect.Spring)

@@ -227,7 +227,8 @@ export struct ProcessPanel {
         }, (url: string, index: number) => `${index}`)
       }.clip(false)
     }
-    .clip(false)
+    .clip(true)
+    .borderRadius(20)
     .scrollable(ScrollDirection.Horizontal)
     .width('100%')
     .margin({ bottom: 12 })

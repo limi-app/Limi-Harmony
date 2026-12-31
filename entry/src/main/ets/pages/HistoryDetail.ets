@@ -1,6 +1,7 @@
 import { HistoryDetailParams } from '../data/model/RouteParams';
 import { HistoryDB } from '../utils/HistoryDB';
 import { buildTitleBarOpts, getMaterialLevel } from '../components/TitleBarBuilder';
+import { windowLayout } from '../utils/ResponsiveLayout';
 import { formatDate, formatTime } from '../utils/DateUtils';
 import { spacingText } from 'pangu_cjk';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -95,7 +96,11 @@ struct HistoryDetail {
       }
       .width('100%')
       .height('100%')
-      .padding({ left: 16, right: 16, bottom: 24 })
+      .padding({
+        left: windowLayout.horizontalMargin,
+        right: windowLayout.horizontalMargin,
+        bottom: 24,
+      })
       .clip(false)
       .edgeEffect(EdgeEffect.Spring)
     }

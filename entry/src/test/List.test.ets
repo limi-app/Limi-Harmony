@@ -3,6 +3,7 @@ import linkExtractorTest from './LinkExtractor.test';
 import contentHashTest from './ContentHash.test';
 import schemeStyleTest from './SchemeStyle.test';
 import limiIrModelTest from './LimiIrModel.test';
+import responsiveLayoutTest from './ResponsiveLayout.test';
 
 export default function testsuite() {
   localUnitTest();
@@ -10,4 +11,5 @@ export default function testsuite() {
   contentHashTest();
   schemeStyleTest();
   limiIrModelTest();
+  responsiveLayoutTest();
 }

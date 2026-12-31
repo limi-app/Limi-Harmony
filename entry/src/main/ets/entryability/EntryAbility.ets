@@ -1,12 +1,27 @@
 import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { window } from '@kit.ArkUI';
+import { display, window } from '@kit.ArkUI';
 import { PreferencesHelper } from '../utils/PreferencesHelper';
 import { HistoryDB } from '../utils/HistoryDB';
+import { windowLayout } from '../utils/ResponsiveLayout';
 
 const DOMAIN = 0x0000;
 
 export default class EntryAbility extends UIAbility {
+  private mainWindow: window.Window | null = null;
+  private onWindowSizeChange: (size: window.Size) => void = (size: window.Size) => {
+    this.updateWindowLayout(size.width, size.height);
+  };
+
+  private updateWindowLayout(widthPx: number, heightPx: number): void {
+    try {
+      const density = display.getDefaultDisplaySync().densityPixels;
+      windowLayout.updateFromPx(widthPx, heightPx, density);
+    } catch (err) {
+      hilog.warn(DOMAIN, 'EntryAbility', `updateWindowLayout failed: ${err}`);
+    }
+  }
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     try {
       this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
@@ -25,6 +40,15 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
+    try {
+      const win = windowStage.getMainWindowSync();
+      this.mainWindow = win;
+      const props = win.getWindowProperties();
+      this.updateWindowLayout(props.windowRect.width, props.windowRect.height);
+      win.on('windowSizeChange', this.onWindowSizeChange);
+    } catch (err) {
+      hilog.warn(DOMAIN, 'EntryAbility', `init windowSizeChange failed: ${err}`);
+    }
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         hilog.error(DOMAIN, 'testTag', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
@@ -35,6 +59,13 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageDestroy(): void {
+    if (this.mainWindow !== null) {
+      try {
+        this.mainWindow.off('windowSizeChange', this.onWindowSizeChange);
+      } catch (_e) {
+      }
+      this.mainWindow = null;
+    }
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageDestroy');
   }
 

@@ -2,6 +2,7 @@ import { HdsListItemCard, SuffixArrow, SuffixTextAndArrow } from '@kit.UIDesignK
 import { TextModifier } from '@kit.ArkUI';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { createToggleMaterial } from './ImmersiveLight';
+import { windowLayout } from '../utils/ResponsiveLayout';
 
 /**
  * 标记接口：所有可被 PreferenceGroup 渲染的列表项类型应实现此接口。
@@ -83,8 +84,8 @@ export struct PreferenceGroup {
     .width('100%')
     .height('100%')
     .padding({
-      left: 16,
-      right: 16
+      left: windowLayout.horizontalMargin,
+      right: windowLayout.horizontalMargin
     })
     .clip(false)
     .cachedCount(4, true)

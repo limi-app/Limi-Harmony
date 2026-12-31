@@ -3,6 +3,7 @@ import { PreferencesHelper } from '../utils/PreferencesHelper';
 import { ListGroupSection, NavigationItem, PreferenceGroup, PreferenceItem, SwitchItem } from '../components/PreferenceGroup';
 import { ActionButton } from '../components/ActionButton';
 import { applySheetMaterial } from '../components/ImmersiveLight';
+import { computeSheetBottomPaddingVp, isWideWindowVp, windowLayout } from '../utils/ResponsiveLayout';
 import { bundleManager, common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -29,7 +30,7 @@ export struct SettingPage {
   @Local showTokenSheet: boolean = false;
   @Local tokenDraft: string = '';
   @Local appVersion: string = '';
-  @Local tokenSheetType: SheetType = SheetType.BOTTOM;
+  @Local tokenSheetType: SheetType = isWideWindowVp(windowLayout.widthVp) ? SheetType.CENTER : SheetType.BOTTOM;
   @Param keyboardHeightVp: number = 0;
 
   async aboutToAppear(): Promise<void> {
@@ -75,6 +76,7 @@ export struct SettingPage {
           ? $r('app.string.github_token_configured')
           : $r('app.string.github_token_not_configured'),
         onNavClick: () => {
+          this.tokenSheetType = isWideWindowVp(windowLayout.widthVp) ? SheetType.CENTER : SheetType.BOTTOM;
           this.tokenDraft = PreferencesHelper.getString(RuleIds.GITHUB_TOKEN, '');
           this.showTokenSheet = true;
         },
@@ -155,9 +157,12 @@ export struct SettingPage {
       .padding({
         left: 16,
         right: 16,
-        bottom: this.tokenSheetType === SheetType.BOTTOM && this.keyboardHeightVp > 0
-          ? this.keyboardHeightVp + 16
-          : 40,
+        bottom: computeSheetBottomPaddingVp(
+          this.tokenSheetType === SheetType.BOTTOM,
+          this.keyboardHeightVp,
+          windowLayout.heightVp,
+          230,
+        ),
       })
     }
     .width('100%')

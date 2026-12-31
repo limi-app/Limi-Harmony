@@ -1,4 +1,12 @@
-import { hdsMaterial, HdsNavigation, HdsNavigationTitleMode, HdsTabs, HdsTabsController, IconStyleMode } from '@kit.UIDesignKit';
+import {
+  HdsBarStyle,
+  hdsMaterial,
+  HdsNavigation,
+  HdsNavigationTitleMode,
+  HdsTabs,
+  HdsTabsController,
+  IconStyleMode,
+} from '@kit.UIDesignKit';
 import { SymbolGlyphModifier, window } from '@kit.ArkUI';
 import { RulePage, RuleId } from './RulePage';
 import { spacingText } from 'pangu_cjk';
@@ -26,6 +34,7 @@ import { ListGroupSection, NavigationItem, PreferenceGroup, PreferenceItem } fro
 import { ProcessPanel } from '../components/ProcessPanel';
 import { buildTitleBarOpts, getMaterialLevel, getMaterialType } from '../components/TitleBarBuilder';
 import { applySheetMaterial, createTitleBarSurfaceMaterial } from '../components/ImmersiveLight';
+import { computeSheetBottomPaddingVp, isWideWindowVp, windowLayout } from '../utils/ResponsiveLayout';
 import { formatDate, formatTime } from '../utils/DateUtils';
 import { copyToClipboard } from '../utils/ClipboardUtil';
 import { saveHistoryIfEnabled } from '../utils/HistoryUtil';
@@ -78,7 +87,7 @@ struct Index {
   @Local editText: string = '';
   @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
   @Local keyboardHeightVp: number = 0;
-  @Local inputSheetType: SheetType = SheetType.BOTTOM;
+  @Local inputSheetType: SheetType = isWideWindowVp(windowLayout.widthVp) ? SheetType.CENTER : SheetType.BOTTOM;
   @Local anyCloudRuleEnabled: boolean = false;
   @Local isSyncing: boolean = false;
   private isFirefoxRuleEnabled: boolean = false;
@@ -200,6 +209,12 @@ struct Index {
           materialType: getMaterialType(), materialLevel: this.customMaterialLevel,
         }, miniBar: {
           miniBarBuilder: () => this.miniBarBuilder(),
+          miniBarStyle: HdsBarStyle.COLLAPSE,
+          miniBarWidth: {
+            smallWidth: 56,
+            mediumWidth: 56,
+            largeWidth: 56,
+          },
         },
       })
       .onChange((index: number) => {
@@ -290,7 +305,7 @@ struct Index {
     }
     .width('100%')
     .height(56)
-    .padding({ right: 16 })
+    .padding({ right: windowLayout.horizontalMargin })
     .justifyContent(FlexAlign.End)
     .alignItems(VerticalAlign.Center)
     .hitTestBehavior(HitTestMode.None)
@@ -339,6 +354,7 @@ struct Index {
   }
 
   openTextSheet(): void {
+    this.inputSheetType = isWideWindowVp(windowLayout.widthVp) ? SheetType.CENTER : SheetType.BOTTOM;
     this.isEditing = true;
     this.editText = '';
     this.originalText = '';
@@ -359,6 +375,7 @@ struct Index {
         const scanResult = await scanBarcode.startScanForResult(context, options);
         const text = scanResult.originalValue;
         if (text.length > 0) {
+          this.inputSheetType = isWideWindowVp(windowLayout.widthVp) ? SheetType.CENTER : SheetType.BOTTOM;
           this.isEditing = false;
           this.editText = text;
           this.originalText = text;
@@ -414,9 +431,12 @@ struct Index {
       .padding({
         left: 16,
         right: 16,
-        bottom: this.inputSheetType === SheetType.BOTTOM && this.keyboardHeightVp > 0
-          ? this.keyboardHeightVp + 16
-          : 40,
+        bottom: computeSheetBottomPaddingVp(
+          this.inputSheetType === SheetType.BOTTOM,
+          this.keyboardHeightVp,
+          windowLayout.heightVp,
+          280,
+        ),
       })
     }
     .width('100%')
