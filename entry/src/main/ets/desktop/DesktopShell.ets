@@ -397,7 +397,13 @@ export struct DesktopShell {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('sys.color.background_primary'))
+    .backgroundColor(Color.Transparent)
+    .backgroundBlurStyle(BlurStyle.BACKGROUND_THICK, {
+      colorMode: ThemeColorMode.SYSTEM,
+      adaptiveColor: AdaptiveColor.DEFAULT,
+      policy: BlurStyleActivePolicy.FOLLOWS_WINDOW_ACTIVE_STATE,
+      inactiveColor: $r('sys.color.background_primary'),
+    })
   }
 
   @Builder

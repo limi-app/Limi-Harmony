@@ -34,6 +34,11 @@ export default class EntryAbility extends UIAbility {
       return;
     }
     try {
+      win.setWindowBackgroundColor('#00000000');
+    } catch (err) {
+      hilog.warn(DOMAIN, 'EntryAbility', `setWindowBackgroundColor failed: ${err}`);
+    }
+    try {
       win.setWindowDecorVisible(false);
     } catch (err) {
       hilog.warn(DOMAIN, 'EntryAbility', `setWindowDecorVisible failed: ${err}`);
