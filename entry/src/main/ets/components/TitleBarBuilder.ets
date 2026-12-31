@@ -22,6 +22,12 @@ export function buildTitleBarOpts(
     if (contentOverrides.menu !== undefined) {
       content.menu = contentOverrides.menu;
     }
+    if (contentOverrides.stackBuilder !== undefined) {
+      content.stackBuilder = contentOverrides.stackBuilder;
+    }
+    if (contentOverrides.stackBuilderComponent !== undefined) {
+      content.stackBuilderComponent = contentOverrides.stackBuilderComponent;
+    }
     if (contentOverrides.bottomBuilder !== undefined) {
       content.bottomBuilder = contentOverrides.bottomBuilder;
     }

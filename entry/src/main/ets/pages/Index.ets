@@ -25,11 +25,11 @@ import { HistoryDetailParams } from '../data/model/RouteParams';
 import { ListGroupSection, NavigationItem, PreferenceGroup, PreferenceItem } from '../components/PreferenceGroup';
 import { ProcessPanel } from '../components/ProcessPanel';
 import { buildTitleBarOpts, getMaterialLevel, getMaterialType } from '../components/TitleBarBuilder';
-import { applySheetMaterial } from '../components/ImmersiveLight';
+import { applySheetMaterial, createTitleBarSurfaceMaterial } from '../components/ImmersiveLight';
 import { formatDate, formatTime } from '../utils/DateUtils';
 import { copyToClipboard } from '../utils/ClipboardUtil';
 import { saveHistoryIfEnabled } from '../utils/HistoryUtil';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { common } from '@kit.AbilityKit';
 import { systemShare } from '@kit.ShareKit';
 import { uniformTypeDescriptor as utd } from '@kit.ArkData';
@@ -77,7 +77,6 @@ struct Index {
   @Local isEditing: boolean = true;
   @Local editText: string = '';
   @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
-  @Local statusBarHeightVp: number = 46;
   @Local keyboardHeightVp: number = 0;
   @Local inputSheetType: SheetType = SheetType.BOTTOM;
   @Local isFirefoxRuleEnabled: boolean = false;
@@ -112,18 +111,13 @@ struct Index {
       await HistoryDB.init(context);
       window.getLastWindow(context).then((win: window.Window) => {
         this.mainWindow = win;
-        const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
-        const topVp = this.getUIContext().px2vp(area.topRect.height);
-        if (topVp > 0) {
-          this.statusBarHeightVp = topVp;
-        }
         try {
           win.on('keyboardHeightChange', this.onKeyboardHeightChange);
         } catch (err) {
           hilog.warn(0x0001, 'Index', `subscribe keyboardHeightChange failed: ${err}`);
         }
       }).catch((err: BusinessError) => {
-        hilog.warn(0x0001, 'Index', `getLastWindow avoidArea failed: ${err.code}`);
+        hilog.warn(0x0001, 'Index', `getLastWindow failed: ${err.code}`);
       });
     }
     this.isFirefoxRuleEnabled = PreferencesHelper.getBoolean(RuleIds.FIREFOX_QUERY_STRIPPING, false);
@@ -165,121 +159,139 @@ struct Index {
   }
 
   build() {
-    Stack({ alignContent: Alignment.TopEnd }) {
-      HdsNavigation() {
-        HdsTabs({ controller: this.tabController, index: this.currentPage }) {
-          ForEach(MENU_CONFIG, (item: MenuItem, index: number) => {
-            TabContent() {
-              if (index === 0) {
-                this.HomeContent()
-              } else if (index === 1) {
-                RulePage({
-                  cloudVersionTime: this.cloudVersionTime,
-                  braveCleanUrlsVersion: this.braveCleanUrlsVersion,
-                  braveDebounceVersion: this.braveDebounceVersion,
-                  braveQueryFilterVersion: this.braveQueryFilterVersion,
-                  clearUrlsVersion: this.clearUrlsVersion,
-                  untrackerVersion: this.untrackerVersion,
-                  overridesRevision: this.overridesRevision,
-                  onCloudRuleEnabledChange: (id: string, value: boolean) => {
-                    this.onCloudRuleEnabledChange(id, value);
-                  }
-                })
-              } else {
-                SettingPage({
-                  keyboardHeightVp: this.keyboardHeightVp,
-                })
+    HdsNavigation() {
+      HdsTabs({ controller: this.tabController, index: this.currentPage }) {
+        ForEach(MENU_CONFIG, (item: MenuItem, index: number) => {
+          TabContent() {
+            if (index === 0) {
+              this.HomeContent()
+            } else if (index === 1) {
+              RulePage({
+                cloudVersionTime: this.cloudVersionTime,
+                braveCleanUrlsVersion: this.braveCleanUrlsVersion,
+                braveDebounceVersion: this.braveDebounceVersion,
+                braveQueryFilterVersion: this.braveQueryFilterVersion,
+                clearUrlsVersion: this.clearUrlsVersion,
+                untrackerVersion: this.untrackerVersion,
+                overridesRevision: this.overridesRevision,
+                onCloudRuleEnabledChange: (id: string, value: boolean) => {
+                  this.onCloudRuleEnabledChange(id, value);
+                }
+              })
+            } else {
+              SettingPage({
+                keyboardHeightVp: this.keyboardHeightVp,
+              })
+            }
+          }
+          .clip(false)
+          .padding({ bottom: 80 })
+          .tabBar(new BottomTabBarStyle({ normal: item.symbolGlyph, selected: item.symbolGlyph1 }, item.label))
+        }, (item: MenuItem, index: number) => `${index}`)
+      }
+      .barPosition(BarPosition.End)
+      .barOverlap(true)
+      .animationDuration(300)
+      .vertical(false)
+      .barFloatingStyle({
+        systemMaterialEffect: {
+          materialType: getMaterialType(), materialLevel: this.customMaterialLevel,
+        }, miniBar: {
+          miniBarBuilder: () => this.miniBarBuilder(),
+        },
+      })
+      .onChange((index: number) => {
+        this.currentPage = index;
+        if (index === 0) {
+          this.loadHistory();
+        }
+      })
+      .clip(false)
+    }
+    .titleMode(HdsNavigationTitleMode.MINI)
+    .mode(NavigationMode.Stack)
+    .titleBar(buildTitleBarOpts(this.currentPage === 0 ? 'Limi' : MENU_CONFIG[this.currentPage].label,
+      this.customMaterialLevel,
+      this.currentPage === 1 && this.isAnyCloudRuleEnabled() ? {
+        menu: {
+          value: this.isSyncing ? [] : [{
+            content: {
+              label: $r('app.string.sync_rules'),
+              icon: $r('sys.symbol.arrow_2_circlepath'),
+              type: IconStyleMode.NORMAL,
+              isEnabled: !this.isSyncing,
+              componentId: 'sync',
+              action: () => {
+                this.syncCloudRules();
               }
             }
-            .clip(false)
-            .padding({ bottom: 80 })
-            .tabBar(new BottomTabBarStyle({ normal: item.symbolGlyph, selected: item.symbolGlyph1 }, item.label))
-          }, (item: MenuItem, index: number) => `${index}`)
-        }
-        .barPosition(BarPosition.End)
-        .barOverlap(true)
-        .animationDuration(300)
-        .vertical(false)
-        .barFloatingStyle({
-          systemMaterialEffect: {
-            materialType: getMaterialType(), materialLevel: this.customMaterialLevel,
-          }, miniBar: {
-            miniBarBuilder: () => this.miniBarBuilder(),
-          },
-        })
-        .onChange((index: number) => {
-          this.currentPage = index;
-          if (index === 0) {
-            this.loadHistory();
-          }
-        })
-        .clip(false)
-      }
-      .titleMode(HdsNavigationTitleMode.MINI)
-      .mode(NavigationMode.Stack)
-      .titleBar(buildTitleBarOpts(this.currentPage === 0 ? 'Limi' : MENU_CONFIG[this.currentPage].label,
-        this.customMaterialLevel,
-        this.currentPage === 1 && this.isAnyCloudRuleEnabled() ? {
-          menu: {
-            value: this.isSyncing ? [] : [{
-              content: {
-                label: $r('app.string.sync_rules'),
-                icon: $r('sys.symbol.arrow_2_circlepath'),
-                type: IconStyleMode.NORMAL,
-                isEnabled: !this.isSyncing,
-                componentId: 'sync',
-                action: () => {
-                  this.syncCloudRules();
-                }
-              }
-            }]
-          },
-        } : { menu: {} }))
-      .hideBackButton(true)
-      .width('100%')
-      .height('100%')
-      .backgroundColor($r('sys.color.background_secondary'))
-      .bindSheet(this.showInputSheet, this.SheetContent(), applySheetMaterial({
-        height: SheetSize.FIT_CONTENT,
-        showClose: true,
-        title: { title: $r('app.string.process_link') },
-        onTypeDidChange: (sheetType: SheetType) => {
-          this.inputSheetType = sheetType;
+          }]
         },
-        onDisappear: () => {
-          this.showInputSheet = false;
-          this.originalText = '';
-          this.editText = '';
-          this.processedText = '';
-          this.processedUrlList = [];
-          this.isEditing = true;
-          this.isEmpty = false;
-          this.isNotHasUrls = false;
-          this.isError = false;
-        },
-      }))
-
-      this.LoadingOverlay()
-    }
+        stackBuilder: this.isSyncing ? (): void => this.SyncLoadingBuilder() : undefined,
+      } : { menu: {} }))
+    .hideBackButton(true)
     .width('100%')
     .height('100%')
+    .backgroundColor($r('sys.color.background_secondary'))
+    .bindSheet(this.showInputSheet, this.SheetContent(), applySheetMaterial({
+      height: SheetSize.FIT_CONTENT,
+      showClose: true,
+      title: { title: $r('app.string.process_link') },
+      onTypeDidChange: (sheetType: SheetType) => {
+        this.inputSheetType = sheetType;
+      },
+      onDisappear: () => {
+        this.showInputSheet = false;
+        this.originalText = '';
+        this.editText = '';
+        this.processedText = '';
+        this.processedUrlList = [];
+        this.isEditing = true;
+        this.isEmpty = false;
+        this.isNotHasUrls = false;
+        this.isError = false;
+      },
+    }))
   }
 
   @Builder
-  LoadingOverlay() {
-    if (this.isSyncing && this.currentPage === 1 && this.isAnyCloudRuleEnabled()) {
-      Row() {
-        LoadingProgress()
-          .width(24)
-          .height(24)
-          .color($r('sys.color.icon_primary'))
+  SyncLoadingBuilder() {
+    Row() {
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        Row() {
+          LoadingProgress()
+            .width(24)
+            .height(24)
+            .color($r('sys.color.icon_primary'))
+        }
+        .width(40)
+        .height(40)
+        .borderRadius(20)
+        .backgroundColor(Color.Transparent)
+        .systemMaterial(createTitleBarSurfaceMaterial(false))
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+      } else {
+        Row() {
+          LoadingProgress()
+            .width(24)
+            .height(24)
+            .color($r('sys.color.icon_primary'))
+        }
+        .width(40)
+        .height(40)
+        .borderRadius(20)
+        .backgroundColor($r('sys.color.comp_background_tertiary'))
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
       }
-      .width(40)
-      .height(40)
-      .justifyContent(FlexAlign.Center)
-      .alignItems(VerticalAlign.Center)
-      .margin({ top: this.statusBarHeightVp + 8, right: 16 })
     }
+    .width('100%')
+    .height(56)
+    .padding({ right: 16 })
+    .justifyContent(FlexAlign.End)
+    .alignItems(VerticalAlign.Center)
+    .hitTestBehavior(HitTestMode.None)
   }
 
   @Builder

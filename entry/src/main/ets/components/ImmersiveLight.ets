@@ -119,12 +119,16 @@ export function createToggleMaterial(): uiMaterial.Material | undefined {
 }
 
 export function createTitleBarSearchMaterial(): uiMaterial.Material | undefined {
+  return createTitleBarSurfaceMaterial(true);
+}
+
+export function createTitleBarSurfaceMaterial(interactive: boolean = true): uiMaterial.Material | undefined {
   if (deviceInfo.apiAvailable('26.0.0')) {
     if (immersiveStateEnabled()) {
       const options: uiMaterial.ImmersiveOptions = {
         style: uiMaterial.ImmersiveStyle.THIN,
-        interactive: true,
-        lightEffect: { color: Color.White },
+        interactive: interactive,
+        lightEffect: interactive ? { color: Color.White } : null,
       };
       return new uiMaterial.ImmersiveMaterial(options);
     }
