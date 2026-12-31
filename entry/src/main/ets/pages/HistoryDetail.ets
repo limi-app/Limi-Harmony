@@ -14,8 +14,9 @@ struct HistoryDetail {
   @Local originUrl: string = '';
   @Local processedUrl: string = '';
   @Local datetime: string = '';
-  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
+  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
   private historyId: number = -1;
+  private listScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     const params = this.getUIContext().getRouter().getParams() as HistoryDetailParams;
@@ -30,52 +31,85 @@ struct HistoryDetail {
 
   build() {
     HdsNavigation() {
-      List({ space: 0 }) {
+      List({ space: 12, scroller: this.listScroller }) {
         ListItem() {
-          Column({ space: 8 }) {
-            Text($r('app.string.processing_results'))
-              .fontSize(14)
-              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
-              .fontWeight(FontWeight.Medium)
+          Column({ space: 14 }) {
+            Column({ space: 6 }) {
+              Text($r('app.string.processing_results'))
+                .fontSize(13)
+                .fontColor($r('sys.color.font_secondary'))
+                .fontWeight(FontWeight.Medium)
 
-            Text(this.processedUrl)
-              .fontSize(16)
-              .fontColor($r('sys.color.ohos_id_color_text_primary'))
-              .copyOption(CopyOptions.LocalDevice)
-              .width('100%')
-              .padding({ bottom: 12 })
+              Text(this.processedUrl)
+                .fontSize(15)
+                .fontColor($r('sys.color.font_primary'))
+                .copyOption(CopyOptions.LocalDevice)
+                .width('100%')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
 
-            Text($r('app.string.original_text'))
-              .fontSize(14)
-              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
-              .fontWeight(FontWeight.Medium)
+            Divider()
+              .strokeWidth('1px')
+              .color($r('sys.color.comp_divider'))
 
-            Text(this.originUrl)
-              .fontSize(16)
-              .fontColor($r('sys.color.ohos_id_color_text_primary'))
-              .copyOption(CopyOptions.LocalDevice)
-              .width('100%')
-              .padding({ bottom: 12 })
+            Column({ space: 6 }) {
+              Text($r('app.string.original_text'))
+                .fontSize(13)
+                .fontColor($r('sys.color.font_secondary'))
+                .fontWeight(FontWeight.Medium)
 
-            Text($r('app.string.time_label'))
-              .fontSize(14)
-              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
-              .fontWeight(FontWeight.Medium)
+              Text(this.originUrl)
+                .fontSize(15)
+                .fontColor($r('sys.color.font_primary'))
+                .copyOption(CopyOptions.LocalDevice)
+                .width('100%')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
 
-            Text(spacingText(formatDate(this.datetime) + ' ' + formatTime(this.datetime)))
-              .fontSize(16)
-              .fontColor($r('sys.color.ohos_id_color_text_primary'))
-              .copyOption(CopyOptions.LocalDevice)
-              .width('100%')
-              .padding({ bottom: 12 })
-          }.width('100%').padding(16).alignItems(HorizontalAlign.Start)
+            Divider()
+              .strokeWidth('1px')
+              .color($r('sys.color.comp_divider'))
+
+            Column({ space: 6 }) {
+              Text($r('app.string.time_label'))
+                .fontSize(13)
+                .fontColor($r('sys.color.font_secondary'))
+                .fontWeight(FontWeight.Medium)
+
+              Text(spacingText(formatDate(this.datetime) + ' ' + formatTime(this.datetime)))
+                .fontSize(15)
+                .fontColor($r('sys.color.font_primary'))
+                .copyOption(CopyOptions.LocalDevice)
+                .width('100%')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+          .width('100%')
+          .padding(16)
+          .backgroundColor($r('sys.color.comp_background_list_card'))
+          .borderRadius(21)
         }
-      }.width('100%').height('100%').clip(false).edgeEffect(EdgeEffect.Spring)
+        .margin({ top: 12 })
+      }
+      .width('100%')
+      .height('100%')
+      .padding({ left: 16, right: 16, bottom: 24 })
+      .clip(false)
+      .edgeEffect(EdgeEffect.Spring)
     }
+    .bindToScrollable([this.listScroller])
     .backgroundColor($r('sys.color.background_secondary'))
     .titleMode(HdsNavigationTitleMode.MINI)
     .mode(NavigationMode.Stack)
     .titleBar(buildTitleBarOpts($r('app.string.history_detail'), this.customMaterialLevel, {
+      backIcon: {
+        action: (): void => {
+          this.getUIContext().getRouter().back();
+        }
+      },
       menu: {
         value: [{
           content: {
@@ -109,7 +143,7 @@ struct HistoryDetail {
           title: $r('app.string.confirm_delete_title'),
           message: $r('app.string.confirm_delete_message'),
           buttons: [{ text: $r('app.string.cancel'), color: $r('sys.color.brand') },
-            { text: $r('app.string.confirm'), color: $r('sys.color.ohos_id_color_warning') }]
+            { text: $r('app.string.confirm'), color: $r('sys.color.warning') }]
         })
         .then((result) => {
           if (result.index === 1) {

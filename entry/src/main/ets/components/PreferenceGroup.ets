@@ -1,6 +1,7 @@
-import { HdsListItemCard, SuffixArrow, SuffixCustomBuilder } from '@kit.UIDesignKit';
+import { HdsListItemCard, SuffixArrow, SuffixCustomBuilder, SuffixTextAndArrow } from '@kit.UIDesignKit';
 import { TextModifier } from '@kit.ArkUI';
-import { createToggleMaterial, immersiveStateEnabled } from './ImmersiveLight';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { createToggleMaterial } from './ImmersiveLight';
 
 /**
  * 标记接口：所有可被 PreferenceGroup 渲染的列表项类型应实现此接口。
@@ -26,6 +27,7 @@ export struct PreferenceGroup {
   @Param sections: ListGroupSection[] = [];
   @Param space: number = 12;
   @Param cardRadius: number = 21;
+  @Param scroller?: Scroller = undefined;
   @BuilderParam itemContent: (item: PreferenceItem, index: number) => void = this.defaultItemContent;
 
   @Builder
@@ -40,13 +42,13 @@ export struct PreferenceGroup {
   }
 
   build() {
-    List({ space: this.space }) {
+    List({ space: this.space, scroller: this.scroller }) {
       ForEach(this.sections, (section: ListGroupSection, sectionIndex: number) => {
         if (this.hasTitle(section)) {
           ListItem() {
             Text(section.title)
               .fontSize(14)
-              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+              .fontColor($r('sys.color.font_secondary'))
               .fontWeight(FontWeight.Medium)
               .margin({ top: 12, left: 14 })
           }
@@ -59,7 +61,10 @@ export struct PreferenceGroup {
               }.width('100%')
 
               if (itemIndex < section.items.length - 1) {
-                Divider().strokeWidth(1).color($r('sys.color.comp_background_tertiary')).margin({ left: 9, right: 9 })
+                Divider()
+                  .strokeWidth('1px')
+                  .color($r('sys.color.comp_divider'))
+                  .margin({ left: 12, right: 12 })
               }
             }, (item: PreferenceItem, itemIndex: number) => {
               if (section.keyGenerator !== null) {
@@ -94,13 +99,12 @@ export struct SwitchItem {
   @Param summary: string | Resource = '';
   @Param maxLines: number = 0;
   @Param checked: boolean = false;
+  @Param isEnabled: boolean = true;
+  @Param clickable: boolean = false;
   @Event onChange: (value: boolean) => void = () => {
   };
-  @Local useMaterial: boolean = false;
-
-  aboutToAppear(): void {
-    this.useMaterial = immersiveStateEnabled();
-  }
+  @Event onItemClick: () => void = () => {
+  };
 
   hasSummary(): boolean {
     if (typeof this.summary === 'string') {
@@ -110,37 +114,60 @@ export struct SwitchItem {
   }
 
   handleToggle(isOn: boolean): void {
+    if (!this.isEnabled) {
+      return;
+    }
     if (isOn !== this.checked) {
       this.onChange(isOn);
     }
   }
 
+  buildDescriptionModifier(): TextModifier | undefined {
+    const color = this.isEnabled ? $r('sys.color.font_secondary') : $r('sys.color.font_tertiary');
+    const mod = new TextModifier().fontColor(color);
+    if (this.maxLines > 0) {
+      mod.maxLines(this.maxLines).textOverflow({ overflow: TextOverflow.Ellipsis });
+    }
+    return mod;
+  }
+
   @Builder
   toggleSuffix() {
-    if (this.useMaterial) {
-      Toggle({ type: ToggleType.Switch, isOn: this.checked })
-        .onChange((isOn: boolean) => {
-          this.handleToggle(isOn);
-        })
-        .systemMaterial(createToggleMaterial())
-    } else {
-      Toggle({ type: ToggleType.Switch, isOn: this.checked })
-        .onChange((isOn: boolean) => {
-          this.handleToggle(isOn);
-        })
+    Row({ space: 10 }) {
+      if (this.clickable) {
+        SymbolGlyph($r('sys.symbol.chevron_right'))
+          .fontSize(16)
+          .fontColor([$r('sys.color.icon_secondary')])
+      }
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        Toggle({ type: ToggleType.Switch, isOn: this.checked })
+          .enabled(this.isEnabled)
+          .onChange((isOn: boolean) => {
+            this.handleToggle(isOn);
+          })
+          .systemMaterial(createToggleMaterial())
+      } else {
+        Toggle({ type: ToggleType.Switch, isOn: this.checked })
+          .enabled(this.isEnabled)
+          .onChange((isOn: boolean) => {
+            this.handleToggle(isOn);
+          })
+      }
     }
+    .alignItems(VerticalAlign.Center)
+    .margin({ right: this.clickable ? 4 : 0 })
   }
 
   build() {
     HdsListItemCard({
       textItem: {
         primaryText: {
-          text: this.title
-        }, description: this.hasSummary() ? {
+          text: this.title,
+          modifier: this.isEnabled ? undefined : new TextModifier().fontColor($r('sys.color.font_tertiary'))
+        },
+        description: this.hasSummary() ? {
           text: this.summary,
-          modifier: this.maxLines ? new TextModifier().fontColor($r('sys.color.ohos_id_color_text_secondary'))
-            .maxLines(this.maxLines)
-            .textOverflow({ overflow: TextOverflow.Ellipsis }) : undefined
+          modifier: this.buildDescriptionModifier()
         } : undefined
       },
       suffixItem: new SuffixCustomBuilder((): void => {
@@ -148,7 +175,10 @@ export struct SwitchItem {
       }),
       cardPrefixMargin: 0,
       cardSuffixMargin: 0,
-      cardBackgroundColor: $r('sys.color.ohos_id_color_background_transparent')
+      cardBackgroundColor: Color.Transparent,
+      onClick: this.clickable ? () => {
+        this.onItemClick();
+      } : undefined
     })
   }
 }
@@ -157,6 +187,7 @@ export struct SwitchItem {
 export struct NavigationItem {
   @Param title: string | Resource = '';
   @Param summary: string | Resource = '';
+  @Param valueText: string | Resource = '';
   @Param maxLines: number = 0;
   @Param showArrow: boolean = true;
   @Event onNavClick: () => void = () => {
@@ -169,22 +200,49 @@ export struct NavigationItem {
     return true;
   }
 
+  hasValueText(): boolean {
+    if (typeof this.valueText === 'string') {
+      return this.valueText.length > 0;
+    }
+    return true;
+  }
+
+  buildSuffixItem(): SuffixTextAndArrow | SuffixArrow | undefined {
+    if (this.hasValueText() && this.showArrow) {
+      return new SuffixTextAndArrow(
+        {
+          text: this.valueText,
+          modifier: new TextModifier().fontColor($r('sys.color.font_secondary'))
+        },
+        { color: $r('sys.color.icon_secondary') }
+      );
+    }
+    if (this.showArrow) {
+      return new SuffixArrow({ color: $r('sys.color.icon_secondary') });
+    }
+    return undefined;
+  }
+
   build() {
     HdsListItemCard({
       textItem: {
         primaryText: {
           text: this.title
-        }, description: this.hasSummary() ? {
+        },
+        description: this.hasSummary() ? {
           text: this.summary,
-          modifier: this.maxLines ? new TextModifier().fontColor($r('sys.color.ohos_id_color_text_secondary'))
-            .maxLines(this.maxLines)
-            .textOverflow({ overflow: TextOverflow.Ellipsis }) : undefined
+          modifier: this.maxLines > 0
+            ? new TextModifier()
+              .fontColor($r('sys.color.font_secondary'))
+              .maxLines(this.maxLines)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            : new TextModifier().fontColor($r('sys.color.font_secondary'))
         } : undefined
       },
-      suffixItem: this.showArrow ? new SuffixArrow({ color: $r('sys.color.ohos_id_color_text_secondary') }) : undefined,
+      suffixItem: this.buildSuffixItem(),
       cardPrefixMargin: 0,
       cardSuffixMargin: 0,
-      cardBackgroundColor: $r('sys.color.ohos_id_color_background_transparent'),
+      cardBackgroundColor: Color.Transparent,
       onClick: () => {
         this.onNavClick();
       }

@@ -1,5 +1,5 @@
 import { hdsMaterial, HdsNavigation, HdsNavigationTitleMode, HdsTabs, HdsTabsController, IconStyleMode } from '@kit.UIDesignKit';
-import { SymbolGlyphModifier } from '@kit.ArkUI';
+import { SymbolGlyphModifier, window } from '@kit.ArkUI';
 import { RulePage, RuleId } from './RulePage';
 import { spacingText } from 'pangu_cjk';
 import { SettingPage } from './SettingPage';
@@ -13,17 +13,19 @@ import {
   DebounceRuleKeys,
   QueryFilterRuleKeys,
   ClearUrlsRuleKeys,
+  UntrackerRuleKeys,
   syncQueryStripping,
   syncCleanUrls,
   syncDebounce,
   syncQueryFilter,
   syncClearUrls,
+  syncUntracker,
 } from '../logic/rules/cloud/CloudRuleRepository';
 import { HistoryDetailParams } from '../data/model/RouteParams';
 import { ListGroupSection, NavigationItem, PreferenceGroup, PreferenceItem } from '../components/PreferenceGroup';
 import { ProcessPanel } from '../components/ProcessPanel';
 import { buildTitleBarOpts, getMaterialLevel, getMaterialType } from '../components/TitleBarBuilder';
-import { createSheetMaterial, uiMaterialSupported } from '../components/ImmersiveLight';
+import { applySheetMaterial } from '../components/ImmersiveLight';
 import { formatDate, formatTime } from '../utils/DateUtils';
 import { copyToClipboard } from '../utils/ClipboardUtil';
 import { saveHistoryIfEnabled } from '../utils/HistoryUtil';
@@ -74,20 +76,27 @@ struct Index {
   @Local isError: boolean = false;
   @Local isEditing: boolean = true;
   @Local editText: string = '';
-  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
+  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
+  @Local statusBarHeightVp: number = 46;
   @Local isFirefoxRuleEnabled: boolean = false;
   @Local isBraveCleanUrlsEnabled: boolean = false;
   @Local isBraveDebounceEnabled: boolean = false;
   @Local isBraveQueryFilterEnabled: boolean = false;
   @Local isClearUrlsEnabled: boolean = false;
+  @Local isUntrackerEnabled: boolean = false;
   @Local isSyncing: boolean = false;
   @Local cloudVersionTime: number = 0;
   @Local braveCleanUrlsVersion: string = '';
   @Local braveDebounceVersion: string = '';
   @Local braveQueryFilterVersion: string = '';
   @Local clearUrlsVersion: string = '';
+  @Local untrackerVersion: string = '';
+  @Local overridesRevision: number = 0;
   @Local syncErrorDetail: string = '';
   private tabController: HdsTabsController = new HdsTabsController();
+  private homeScroller: Scroller = new Scroller();
+  private ruleScroller: Scroller = new Scroller();
+  private settingScroller: Scroller = new Scroller();
 
   async aboutToAppear(): Promise<void> {
     const hostContext = this.getUIContext().getHostContext();
@@ -95,17 +104,28 @@ struct Index {
       const context = hostContext as common.UIAbilityContext;
       PreferencesHelper.init(context);
       await HistoryDB.init(context);
+      window.getLastWindow(context).then((win: window.Window) => {
+        const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+        const topVp = this.getUIContext().px2vp(area.topRect.height);
+        if (topVp > 0) {
+          this.statusBarHeightVp = topVp;
+        }
+      }).catch((err: BusinessError) => {
+        hilog.warn(0x0001, 'Index', `getLastWindow avoidArea failed: ${err.code}`);
+      });
     }
     this.isFirefoxRuleEnabled = PreferencesHelper.getBoolean(RuleIds.FIREFOX_QUERY_STRIPPING, false);
     this.isBraveCleanUrlsEnabled = PreferencesHelper.getBoolean(RuleIds.BRAVE_CLEAN_URLS, false);
     this.isBraveDebounceEnabled = PreferencesHelper.getBoolean(RuleIds.BRAVE_DEBOUNCE, false);
     this.isBraveQueryFilterEnabled = PreferencesHelper.getBoolean(RuleIds.BRAVE_QUERY_FILTER, false);
     this.isClearUrlsEnabled = PreferencesHelper.getBoolean(RuleIds.CLEAR_URLS, false);
+    this.isUntrackerEnabled = PreferencesHelper.getBoolean(RuleIds.UNTRACKER, false);
     this.cloudVersionTime = PreferencesHelper.getLong(FirefoxRuleKeys.QUERY_STRIPPING_LAST_MODIFIED, 0);
     this.braveCleanUrlsVersion = PreferencesHelper.getString(CleanUrlsRuleKeys.VERSION_HASH, '');
     this.braveDebounceVersion = PreferencesHelper.getString(DebounceRuleKeys.VERSION_HASH, '');
     this.braveQueryFilterVersion = PreferencesHelper.getString(QueryFilterRuleKeys.VERSION_HASH, '');
     this.clearUrlsVersion = PreferencesHelper.getString(ClearUrlsRuleKeys.VERSION_HASH, '');
+    this.untrackerVersion = PreferencesHelper.getString(UntrackerRuleKeys.VERSION_HASH, '');
     HistoryDB.setDataChangedCallback(() => {
       this.loadHistory();
     });
@@ -114,6 +134,7 @@ struct Index {
   }
 
   async onPageShow(): Promise<void> {
+    this.overridesRevision += 1;
     await this.loadHistory();
   }
 
@@ -136,12 +157,15 @@ struct Index {
                   braveDebounceVersion: this.braveDebounceVersion,
                   braveQueryFilterVersion: this.braveQueryFilterVersion,
                   clearUrlsVersion: this.clearUrlsVersion,
+                  untrackerVersion: this.untrackerVersion,
+                  overridesRevision: this.overridesRevision,
+                  scroller: this.ruleScroller,
                   onCloudRuleEnabledChange: (id: string, value: boolean) => {
                     this.onCloudRuleEnabledChange(id, value);
                   }
                 })
               } else {
-                SettingPage()
+                SettingPage({ scroller: this.settingScroller })
               }
             }
             .clip(false)
@@ -168,6 +192,7 @@ struct Index {
         })
         .clip(false)
       }
+      .bindToScrollable([this.homeScroller, this.ruleScroller, this.settingScroller])
       .titleMode(HdsNavigationTitleMode.MINI)
       .mode(NavigationMode.Stack)
       .titleBar(buildTitleBarOpts(this.currentPage === 0 ? 'Limi' : MENU_CONFIG[this.currentPage].label,
@@ -187,15 +212,14 @@ struct Index {
               }
             }]
           },
-        } : {menu:{}}))
+        } : { menu: {} }))
       .hideBackButton(true)
       .width('100%')
       .height('100%')
       .backgroundColor($r('sys.color.background_secondary'))
-      .bindSheet(this.showInputSheet, this.SheetContent(), {
+      .bindSheet(this.showInputSheet, this.SheetContent(), applySheetMaterial({
         height: SheetSize.FIT_CONTENT,
         showClose: true,
-        systemMaterial: uiMaterialSupported() ? createSheetMaterial() : undefined,
         title: { title: $r('app.string.process_link') },
         onDisappear: () => {
           this.showInputSheet = false;
@@ -208,7 +232,7 @@ struct Index {
           this.isNotHasUrls = false;
           this.isError = false;
         },
-      })
+      }))
 
       this.LoadingOverlay()
     }
@@ -219,11 +243,17 @@ struct Index {
   @Builder
   LoadingOverlay() {
     if (this.isSyncing && this.currentPage === 1 && this.isAnyCloudRuleEnabled()) {
-      LoadingProgress()
-        .width(24)
-        .height(24)
-        .margin({ top: 16, right: 24 })
-        .color($r('sys.color.icon_primary'))
+      Row() {
+        LoadingProgress()
+          .width(24)
+          .height(24)
+          .color($r('sys.color.icon_primary'))
+      }
+      .width(40)
+      .height(40)
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center)
+      .margin({ top: this.statusBarHeightVp + 8, right: 16 })
     }
   }
 
@@ -231,11 +261,13 @@ struct Index {
   HomeContent() {
     if (this.historyList.length === 0) {
       Column() {
-        Text($r('app.string.no_history')).fontSize(14).fontColor($r('sys.color.ohos_id_color_text_hint'))
+        Text($r('app.string.no_history')).fontSize(14).fontColor($r('sys.color.font_tertiary'))
       }.width('100%').height('100%').justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
     } else {
       PreferenceGroup({
-        sections: this.getHistorySections(), itemContent: (item: PreferenceItem, index: number) => {
+        sections: this.getHistorySections(),
+        scroller: this.homeScroller,
+        itemContent: (item: PreferenceItem, index: number) => {
           this.renderHistoryItem(item, index);
         },
       })
@@ -245,7 +277,7 @@ struct Index {
   @Builder
   miniBarBuilder() {
     Row() {
-      SymbolGlyph($r('sys.symbol.plus')).fontSize(24).fontColor([$r('sys.color.ohos_id_color_text_secondary')])
+      SymbolGlyph($r('sys.symbol.plus')).fontSize(24).fontColor([$r('sys.color.icon_primary')])
     }
     .width('100%')
     .height('100%')
@@ -276,29 +308,31 @@ struct Index {
   }
 
   async startScan(): Promise<void> {
-    try {
-      const hostContext = this.getUIContext().getHostContext();
-      if (hostContext === undefined) {
-        return;
-      }
-      const context = hostContext as common.UIAbilityContext;
-      const options: scanBarcode.ScanOptions = {
-        scanTypes: [scanCore.ScanType.QR_CODE], enableMultiMode: true, enableAlbum: true,
-      };
-      const scanResult = await scanBarcode.startScanForResult(context, options);
-      const text = scanResult.originalValue;
-      if (text.length > 0) {
-        this.isEditing = false;
-        this.editText = text;
-        this.originalText = text;
-        this.showInputSheet = true;
-        this.processInputText();
-      }
-    } catch (e) {
-      const err = e as BusinessError;
-      if (err.code !== 1000500002) {
-        hilog.error(0x0001, '[Scan Sample]',
-          `Failed to start the scanning service. Code:${err.code}, message: ${err.message}`);
+    if (canIUse('SystemCapability.Multimedia.Scan.ScanBarcode')) {
+      try {
+        const hostContext = this.getUIContext().getHostContext();
+        if (hostContext === undefined) {
+          return;
+        }
+        const context = hostContext as common.UIAbilityContext;
+        const options: scanBarcode.ScanOptions = {
+          scanTypes: [scanCore.ScanType.QR_CODE], enableMultiMode: true, enableAlbum: true,
+        };
+        const scanResult = await scanBarcode.startScanForResult(context, options);
+        const text = scanResult.originalValue;
+        if (text.length > 0) {
+          this.isEditing = false;
+          this.editText = text;
+          this.originalText = text;
+          this.showInputSheet = true;
+          this.processInputText();
+        }
+      } catch (e) {
+        const err = e as BusinessError;
+        if (err.code !== 1000500002) {
+          hilog.error(0x0001, '[Scan Sample]',
+            `Failed to start the scanning service. Code:${err.code}, message: ${err.message}`);
+        }
       }
     }
   }
@@ -456,6 +490,10 @@ struct Index {
         await syncClearUrls();
         this.clearUrlsVersion = PreferencesHelper.getString(ClearUrlsRuleKeys.VERSION_HASH, '');
       }
+      if (this.isUntrackerEnabled) {
+        await syncUntracker();
+        this.untrackerVersion = PreferencesHelper.getString(UntrackerRuleKeys.VERSION_HASH, '');
+      }
     } catch (e) {
       const err = e as BusinessError;
       this.syncErrorDetail = err.message ?? '';
@@ -482,6 +520,9 @@ struct Index {
       case RuleId.CLEAR_URLS:
         this.isClearUrlsEnabled = value;
         break;
+      case RuleId.UNTRACKER:
+        this.isUntrackerEnabled = value;
+        break;
       default:
         break;
     }
@@ -489,7 +530,8 @@ struct Index {
 
   isAnyCloudRuleEnabled(): boolean {
     return this.isFirefoxRuleEnabled || this.isBraveCleanUrlsEnabled ||
-      this.isBraveDebounceEnabled || this.isBraveQueryFilterEnabled || this.isClearUrlsEnabled;
+      this.isBraveDebounceEnabled || this.isBraveQueryFilterEnabled ||
+      this.isClearUrlsEnabled || this.isUntrackerEnabled;
   }
 
   showSyncErrorDialog(): void {

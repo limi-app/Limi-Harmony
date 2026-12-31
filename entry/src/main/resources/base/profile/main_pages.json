@@ -2,6 +2,7 @@
   "src": [
     "pages/Index",
     "pages/HistoryDetail",
-    "pages/SharePanel"
+    "pages/SharePanel",
+    "pages/RuleGroupPage"
   ]
 }

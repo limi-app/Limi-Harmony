@@ -3,5 +3,5 @@ import { ossScanPlugin } from 'osslibraries-hvigor-plugin';
 
 export default {
   system: hapTasks, /* Built-in plugin of Hvigor. It cannot be modified. */
-  plugins: [ossScanPlugin({includeOhpmCache: true})] /* Custom plugin to extend the functionality of Hvigor. */
+  plugins: [ossScanPlugin({ includeOhpmCache: true, selfModules: ['liblimi_ir_ohos.so'] })] /* Custom plugin to extend the functionality of Hvigor. */
 }

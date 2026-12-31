@@ -21,10 +21,6 @@
       "value": "Process Link"
     },
     {
-      "name": "app_name",
-      "value": "Limi"
-    },
-    {
       "name": "edit_original_text",
       "value": "Edit Original Text"
     },
@@ -85,6 +81,10 @@
       "value": "Cancel"
     },
     {
+      "name": "clear",
+      "value": "Clear"
+    },
+    {
       "name": "add",
       "value": "Add"
     },
@@ -99,14 +99,6 @@
     {
       "name": "scan_qrcode",
       "value": "Scan QRCode"
-    },
-    {
-      "name": "bilibili_rule",
-      "value": "Bilibili"
-    },
-    {
-      "name": "bilibili_rule_desc",
-      "value": "Restore b23.tv short chain to original link"
     },
     {
       "name": "utm_rule",
@@ -133,10 +125,6 @@
       "value": "Cloud Rules"
     },
     {
-      "name": "exceptional_rules_group",
-      "value": "Exceptional Rules"
-    },
-    {
       "name": "firefox_query_stripping_rule",
       "value": "Firefox Query Parameter Stripping"
     },
@@ -155,6 +143,46 @@
     {
       "name": "clear_urls_rule",
       "value": "ClearURLs.xyz"
+    },
+    {
+      "name": "untracker_rule",
+      "value": "Untracker App"
+    },
+    {
+      "name": "rule_groups_search_placeholder",
+      "value": "Search rule groups"
+    },
+    {
+      "name": "rule_groups_search_in_source",
+      "value": "Search %s groups"
+    },
+    {
+      "name": "rule_groups_empty",
+      "value": "No matching rule groups"
+    },
+    {
+      "name": "rule_groups_enable_all",
+      "value": "Enable all"
+    },
+    {
+      "name": "rule_groups_disable_all",
+      "value": "Disable all"
+    },
+    {
+      "name": "rule_groups_reset_default",
+      "value": "Reset defaults"
+    },
+    {
+      "name": "rule_groups_enabled_summary",
+      "value": "%d / %d groups enabled"
+    },
+    {
+      "name": "rule_group_rule_count",
+      "value": "%d rules"
+    },
+    {
+      "name": "rule_group_unsupported",
+      "value": "Unsupported (custom script)"
     },
     {
       "name": "sync_rules",
@@ -177,6 +205,10 @@
       "value": "Current version: %s"
     },
     {
+      "name": "unknown",
+      "value": "Unknown"
+    },
+    {
       "name": "no_history",
       "value": "No history."
     },
@@ -189,12 +221,28 @@
       "value": "New processing results will not be stored in history."
     },
     {
-      "name": "use_intent_filter",
-      "value": "Use Intent Filter"
+      "name": "github_token",
+      "value": "GitHub Access Token"
     },
     {
-      "name": "use_intent_filter_desc",
-      "value": "Use Intent filter instead of system sharing menus."
+      "name": "github_token_desc",
+      "value": "Attach authentication for GitHub rule sources to avoid rate limits"
+    },
+    {
+      "name": "github_token_dialog_hint",
+      "value": "Sent only to GitHub hosts over HTTPS and never shared with other rule sources."
+    },
+    {
+      "name": "github_token_configured",
+      "value": "Configured"
+    },
+    {
+      "name": "github_token_not_configured",
+      "value": "Not set"
+    },
+    {
+      "name": "github_token_placeholder",
+      "value": "ghp_... or github_pat_..."
     },
     {
       "name": "general",
@@ -207,6 +255,10 @@
     {
       "name": "about_limi",
       "value": "About Limi"
+    },
+    {
+      "name": "about_limi_version",
+      "value": "Version: %s"
     },
     {
       "name": "original_text",
@@ -253,28 +305,12 @@
       "value": "No QR codes found in the image."
     },
     {
-      "name": "input_or_paste_text",
+      "name": "edit_original_text_placeholder",
       "value": "Input or paste text containing links"
-    },
-    {
-      "name": "process",
-      "value": "Process"
-    },
-    {
-      "name": "close",
-      "value": "Close"
-    },
-    {
-      "name": "processing",
-      "value": "Processing..."
     },
     {
       "name": "process_link",
       "value": "Process Link"
-    },
-    {
-      "name": "version_label",
-      "value": "Version: %s"
     }
   ]
 }

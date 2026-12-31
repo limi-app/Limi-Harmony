@@ -64,10 +64,12 @@ export struct ProcessPanel {
   @Builder
   EditView() {
     Column() {
-      TextArea({ text: this.editText, placeholder: $r('app.string.input_or_paste_text') })
+      TextArea({ text: this.editText, placeholder: $r('app.string.edit_original_text_placeholder') })
         .width('100%')
         .height(120)
         .fontSize(14)
+        .borderRadius(16)
+        .backgroundColor($r('sys.color.comp_background_tertiary'))
         .onChange((value: string) => {
           this.onEditTextChange(value);
         })
@@ -107,13 +109,15 @@ export struct ProcessPanel {
       Row() {
         SymbolGlyph($r('sys.symbol.chevron_left'))
           .fontSize(20)
-          .fontColor([$r('sys.color.ohos_id_color_text_secondary')])
+          .fontColor([$r('sys.color.icon_secondary')])
           .padding({ right: 8 })
-        Text($r('app.string.edit_original_text')).fontSize(14).fontColor($r('sys.color.ohos_id_color_text_secondary'))
+        Text($r('app.string.edit_original_text'))
+          .fontSize(14)
+          .fontColor($r('sys.color.font_secondary'))
       }
       .width('100%')
       .padding(12)
-      .backgroundColor($r('sys.color.ohos_id_color_button_normal'))
+      .backgroundColor($r('sys.color.comp_background_tertiary'))
       .backgroundEffect(glassEffect())
       .borderRadius(20)
       .margin({ bottom: 12 })
@@ -137,19 +141,19 @@ export struct ProcessPanel {
     Column() {
       if (this.isProcessing) {
         Row() {
-          LoadingProgress().width(40).height(40).color($r('sys.color.ohos_id_color_emphasize'))
+          LoadingProgress().width(40).height(40).color($r('sys.color.brand'))
         }.width('100%').justifyContent(FlexAlign.Center).padding(12)
       } else if (this.isEmpty) {
         Text($r('app.string.input_string_is_empty'))
           .fontSize(14)
-          .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+          .fontColor($r('sys.color.font_secondary'))
           .textAlign(TextAlign.Center)
           .width('100%')
           .padding(16)
       } else if (this.isNotHasUrls) {
         Text($r('app.string.no_links_found'))
           .fontSize(14)
-          .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+          .fontColor($r('sys.color.font_secondary'))
           .textAlign(TextAlign.Center)
           .width('100%')
           .padding(16)
@@ -158,25 +162,29 @@ export struct ProcessPanel {
           if (this.isError) {
             Text($r('app.string.processing_error', this.processedText))
               .fontSize(14)
-              .fontColor($r('sys.color.ohos_id_color_text_primary'))
+              .fontColor($r('sys.color.font_primary'))
               .width('100%')
           } else {
             Text($r('app.string.processing_results'))
               .fontSize(12)
-              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+              .fontColor($r('sys.color.font_secondary'))
               .margin({ bottom: 4 })
 
             Scroll() {
               Text(this.processedText)
                 .fontSize(14)
-                .fontColor($r('sys.color.ohos_id_color_text_primary'))
+                .fontColor($r('sys.color.font_primary'))
                 .width('100%')
                 .copyOption(CopyOptions.LocalDevice)
             }.width('100%')
           }
         }.width('100%').padding(16).alignItems(HorizontalAlign.Start)
       }
-    }.width('100%').backgroundColor($r('sys.color.ohos_id_color_button_normal')).borderRadius(20).margin({ bottom: 12 })
+    }
+    .width('100%')
+    .backgroundColor($r('sys.color.comp_background_list_card'))
+    .borderRadius(20)
+    .margin({ bottom: 12 })
   }
 
   @Builder
@@ -187,15 +195,19 @@ export struct ProcessPanel {
           Row({ space: 8 }) {
             SymbolGlyph(this.urlIcon)
               .fontSize(18)
-              .fontColor([$r('sys.color.ohos_id_color_text_secondary')])
+              .fontColor([$r('sys.color.icon_secondary')])
 
             Text(url)
               .fontSize(12)
-              .fontColor($r('sys.color.ohos_id_color_text_primary'))
+              .fontColor($r('sys.color.font_primary'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-          }.padding(12).backgroundColor($r('sys.color.ohos_id_color_button_normal')).backgroundEffect(glassEffect())
-            .borderRadius(20).onClick(() => {
+          }
+          .padding(12)
+          .backgroundColor($r('sys.color.comp_background_tertiary'))
+          .backgroundEffect(glassEffect())
+          .borderRadius(20)
+          .onClick(() => {
             this.onCopy(url);
           })
         }, (url: string, index: number) => `${index}`)

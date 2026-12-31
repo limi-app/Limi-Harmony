@@ -1,12 +1,17 @@
 import { RuleIds } from '../logic/Rule';
 import { PreferencesHelper } from '../utils/PreferencesHelper';
 import { ListGroupSection, PreferenceGroup, PreferenceItem, SwitchItem } from '../components/PreferenceGroup';
+import { RuleGroupParams } from '../data/model/RouteParams';
+import { IrPreferenceKeys, LimiIrEngine } from '../ir/LimiIrEngine';
+import { IrRuleGroupInfo, IrSourceId, RuleOverrides, RuleOverridesHelper } from '../ir/LimiIrModel';
 import { formatTimestamp } from '../utils/DateUtils';
 import { spacingText } from 'pangu_cjk';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 
 /**
  * 规则标识常量，值派生自 RuleIds，确保唯一真实来源。
- * 使用 const 对象替代 enum：ArkTS 不支持字符串枚举的计算成员。
+ * 使用 class 静态常量替代 enum：ArkTS 不支持字符串枚举的计算成员。
  */
 export class RuleId {
   static readonly UTM_PARAMS: string = RuleIds.UTM_PARAMS;
@@ -16,13 +21,19 @@ export class RuleId {
   static readonly BRAVE_DEBOUNCE: string = RuleIds.BRAVE_DEBOUNCE;
   static readonly BRAVE_QUERY_FILTER: string = RuleIds.BRAVE_QUERY_FILTER;
   static readonly CLEAR_URLS: string = RuleIds.CLEAR_URLS;
-  static readonly BILIBILI: string = RuleIds.BILIBILI;
+  static readonly UNTRACKER: string = RuleIds.UNTRACKER;
 }
 
 export interface RuleItem extends PreferenceItem {
   id: string;
   title: string | Resource;
   summary: string | Resource;
+}
+
+interface GroupStats {
+  hasGroups: boolean;
+  enabledCount: number;
+  supportedCount: number;
 }
 
 @ComponentV2
@@ -35,13 +46,22 @@ export struct RulePage {
     [RuleId.BRAVE_DEBOUNCE, false],
     [RuleId.BRAVE_QUERY_FILTER, false],
     [RuleId.CLEAR_URLS, false],
-    [RuleId.BILIBILI, true],
+    [RuleId.UNTRACKER, false],
   ]);
+  @Local clearUrlsHasGroups: boolean = false;
+  @Local clearUrlsEnabledGroups: number = 0;
+  @Local clearUrlsSupportedGroups: number = 0;
+  @Local untrackerHasGroups: boolean = false;
+  @Local untrackerEnabledGroups: number = 0;
+  @Local untrackerSupportedGroups: number = 0;
   @Param cloudVersionTime: number = 0;
   @Param braveCleanUrlsVersion: string = '';
   @Param braveDebounceVersion: string = '';
   @Param braveQueryFilterVersion: string = '';
   @Param clearUrlsVersion: string = '';
+  @Param untrackerVersion: string = '';
+  @Param overridesRevision: number = 0;
+  @Param scroller?: Scroller = undefined;
   @Event onCloudRuleEnabledChange: (id: string, value: boolean) => void = () => {
   };
   private readonly localRuleItems: RuleItem[] = [
@@ -82,12 +102,10 @@ export struct RulePage {
       title: $r('app.string.clear_urls_rule'),
       summary: $r('app.string.cloud_rules_not_synced'),
     },
-  ];
-  private readonly exceptionalRuleItems: RuleItem[] = [
     {
-      id: RuleId.BILIBILI,
-      title: $r('app.string.bilibili_rule'),
-      summary: $r('app.string.bilibili_rule_desc'),
+      id: RuleId.UNTRACKER,
+      title: $r('app.string.untracker_rule'),
+      summary: $r('app.string.cloud_rules_not_synced'),
     },
   ];
 
@@ -100,13 +118,67 @@ export struct RulePage {
       [RuleId.BRAVE_DEBOUNCE, PreferencesHelper.getBoolean(RuleIds.BRAVE_DEBOUNCE, false)],
       [RuleId.BRAVE_QUERY_FILTER, PreferencesHelper.getBoolean(RuleIds.BRAVE_QUERY_FILTER, false)],
       [RuleId.CLEAR_URLS, PreferencesHelper.getBoolean(RuleIds.CLEAR_URLS, false)],
-      [RuleId.BILIBILI, PreferencesHelper.getBoolean(RuleIds.BILIBILI, true)],
+      [RuleId.UNTRACKER, PreferencesHelper.getBoolean(RuleIds.UNTRACKER, false)],
     ]);
+    this.refreshGroupStats();
+  }
+
+  @Monitor('clearUrlsVersion', 'untrackerVersion', 'overridesRevision')
+  onGroupInputsChanged(): void {
+    this.refreshGroupStats();
+  }
+
+  private computeGroupStats(groups: IrRuleGroupInfo[], overrides: RuleOverrides): GroupStats {
+    let supportedCount = 0;
+    let enabledCount = 0;
+    for (let i = 0; i < groups.length; i++) {
+      const group = groups[i];
+      if (!group.supported) {
+        continue;
+      }
+      supportedCount += 1;
+      if (RuleOverridesHelper.isGroupEnabled(overrides, group.sourceId, group.groupKey, group.defaultEnabled)) {
+        enabledCount += 1;
+      }
+    }
+    const stats: GroupStats = {
+      hasGroups: groups.length > 0,
+      enabledCount: enabledCount,
+      supportedCount: supportedCount,
+    };
+    return stats;
+  }
+
+  refreshGroupStats(): void {
+    const overrides = LimiIrEngine.loadRuleOverrides();
+    const clearUrlsRaw = PreferencesHelper.getString(IrPreferenceKeys.CLEAR_URLS_RULES, '');
+    const cuGroups = LimiIrEngine.clearUrlsGroups(clearUrlsRaw);
+    const cuStats = this.computeGroupStats(cuGroups, overrides);
+    this.clearUrlsHasGroups = cuStats.hasGroups;
+    this.clearUrlsEnabledGroups = cuStats.enabledCount;
+    this.clearUrlsSupportedGroups = cuStats.supportedCount;
+
+    const untrackerRaw = PreferencesHelper.getString(IrPreferenceKeys.UNTRACKER_RULES, '');
+    const utGroups = LimiIrEngine.untrackerGroups(untrackerRaw);
+    const utStats = this.computeGroupStats(utGroups, overrides);
+    this.untrackerHasGroups = utStats.hasGroups;
+    this.untrackerEnabledGroups = utStats.enabledCount;
+    this.untrackerSupportedGroups = utStats.supportedCount;
   }
 
   isRuleEnabled(id: string): boolean {
     const value = this.ruleStates.get(id);
     return value ?? false;
+  }
+
+  canOpenRuleGroups(id: string): boolean {
+    if (id === RuleId.CLEAR_URLS) {
+      return this.clearUrlsHasGroups;
+    }
+    if (id === RuleId.UNTRACKER) {
+      return this.untrackerHasGroups;
+    }
+    return false;
   }
 
   setRuleEnabled(id: string, value: boolean): void {
@@ -118,9 +190,56 @@ export struct RulePage {
       id === RuleId.BRAVE_CLEAN_URLS ||
       id === RuleId.BRAVE_DEBOUNCE ||
       id === RuleId.BRAVE_QUERY_FILTER ||
-      id === RuleId.CLEAR_URLS) {
+      id === RuleId.CLEAR_URLS ||
+      id === RuleId.UNTRACKER) {
       this.onCloudRuleEnabledChange(id, value);
     }
+  }
+
+  openRuleGroups(id: string): void {
+    const sourceId = id === RuleId.CLEAR_URLS ? IrSourceId.CLEAR_URLS : IrSourceId.UNTRACKER;
+    const params: RuleGroupParams = {
+      sourceId: sourceId,
+    };
+    try {
+      this.getUIContext().getRouter().pushUrl({
+        url: 'pages/RuleGroupPage',
+        params: params,
+      }).catch((err: BusinessError) => {
+        hilog.error(0x0001, 'RulePage', `pushUrl RuleGroupPage failed: ${err.code} ${err.message}`);
+      });
+    } catch (e) {
+      hilog.error(0x0001, 'RulePage', `pushUrl RuleGroupPage failed: ${e}`);
+    }
+  }
+
+  private formatVersionWithGroups(
+    versionHash: string,
+    enabledCount: number,
+    supportedCount: number,
+  ): string | Resource {
+    if (versionHash.length === 0) {
+      return $r('app.string.cloud_rules_not_synced');
+    }
+    const shortHash = versionHash.substring(0, 8);
+    if (supportedCount <= 0) {
+      return $r('app.string.cloud_rules_version', shortHash);
+    }
+    try {
+      const hostContext = this.getUIContext().getHostContext();
+      if (hostContext !== undefined) {
+        const resMgr = hostContext.resourceManager;
+        const base = resMgr.getStringSync($r('app.string.cloud_rules_version').id, shortHash);
+        const groupPart = resMgr.getStringSync(
+          $r('app.string.rule_groups_enabled_summary').id,
+          enabledCount,
+          supportedCount,
+        );
+        return `${base} · ${groupPart}`;
+      }
+    } catch (_e) {
+    }
+    return $r('app.string.cloud_rules_version', shortHash);
   }
 
   getRuleItemSummary(item: RuleItem): string | Resource {
@@ -146,9 +265,18 @@ export struct RulePage {
         : $r('app.string.cloud_rules_not_synced');
     }
     if (item.id === RuleId.CLEAR_URLS) {
-      return this.clearUrlsVersion.length > 0
-        ? $r('app.string.cloud_rules_version', this.clearUrlsVersion.substring(0, 8))
-        : $r('app.string.cloud_rules_not_synced');
+      return this.formatVersionWithGroups(
+        this.clearUrlsVersion,
+        this.clearUrlsEnabledGroups,
+        this.clearUrlsSupportedGroups,
+      );
+    }
+    if (item.id === RuleId.UNTRACKER) {
+      return this.formatVersionWithGroups(
+        this.untrackerVersion,
+        this.untrackerEnabledGroups,
+        this.untrackerSupportedGroups,
+      );
     }
     return item.summary;
   }
@@ -157,7 +285,6 @@ export struct RulePage {
     return [
       new ListGroupSection($r('app.string.local_rules_group'), this.localRuleItems),
       new ListGroupSection($r('app.string.cloud_rules_group'), this.cloudRuleItems),
-      new ListGroupSection($r('app.string.exceptional_rules_group'), this.exceptionalRuleItems),
     ];
   }
 
@@ -167,8 +294,12 @@ export struct RulePage {
       title: (item as RuleItem).title,
       summary: this.getRuleItemSummary(item as RuleItem),
       checked: this.isRuleEnabled((item as RuleItem).id),
+      clickable: this.canOpenRuleGroups((item as RuleItem).id),
       onChange: (value: boolean) => {
         this.setRuleEnabled((item as RuleItem).id, value);
+      },
+      onItemClick: () => {
+        this.openRuleGroups((item as RuleItem).id);
       },
     })
   }
@@ -176,6 +307,7 @@ export struct RulePage {
   build() {
     PreferenceGroup({
       sections: this.getRuleSections(),
+      scroller: this.scroller,
       itemContent: (item: PreferenceItem, index: number) => {
         this.renderRuleItem(item, index);
       },

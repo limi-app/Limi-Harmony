@@ -20,13 +20,14 @@ export struct ActionButton {
           SymbolGlyph(this.icon)
             .fontSize(18)
             .fontColor([this.styleMode === ButtonStyleMode.EMPHASIZED
-              ? $r('sys.color.ohos_id_color_text_primary_contrary')
-              : $r('sys.color.ohos_id_color_text_primary')])
+              ? $r('sys.color.font_on_primary')
+              : $r('sys.color.icon_primary')])
           Text(this.label)
             .fontSize(14)
+            .fontWeight(FontWeight.Medium)
             .fontColor(this.styleMode === ButtonStyleMode.EMPHASIZED
-              ? $r('sys.color.ohos_id_color_text_primary_contrary')
-              : $r('sys.color.ohos_id_color_text_primary'))
+              ? $r('sys.color.font_on_primary')
+              : $r('sys.color.font_primary'))
         }
       }
       .layoutWeight(1)
@@ -42,14 +43,15 @@ export struct ActionButton {
           SymbolGlyph(this.icon)
             .fontSize(18)
             .fontColor([this.styleMode === ButtonStyleMode.EMPHASIZED
-              ? $r('sys.color.ohos_id_color_text_primary_contrary')
-              : $r('sys.color.ohos_id_color_text_primary')])
+              ? $r('sys.color.font_on_primary')
+              : $r('sys.color.icon_primary')])
             .opacity(0.4)
           Text(this.label)
             .fontSize(14)
+            .fontWeight(FontWeight.Medium)
             .fontColor(this.styleMode === ButtonStyleMode.EMPHASIZED
-              ? $r('sys.color.ohos_id_color_text_primary_contrary')
-              : $r('sys.color.ohos_id_color_text_primary'))
+              ? $r('sys.color.font_on_primary')
+              : $r('sys.color.font_primary'))
             .opacity(0.4)
         }
       }

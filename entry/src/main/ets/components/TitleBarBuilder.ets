@@ -38,7 +38,7 @@ export function buildTitleBarOpts(
       },
       originalStyle: {
         backgroundStyle: {
-          backgroundColor: $r('sys.color.ohos_id_color_background'),
+          backgroundColor: Color.Transparent,
         },
         contentStyle: {
           titleStyle: {
@@ -57,7 +57,7 @@ export function buildTitleBarOpts(
       },
       scrollEffectStyle: {
         backgroundStyle: {
-          backgroundColor: $r('sys.color.ohos_id_color_background_transparent')
+          backgroundColor: Color.Transparent
         },
         contentStyle: {
           titleStyle: {
@@ -91,5 +91,5 @@ export function getMaterialLevel(): hdsMaterial.MaterialLevel {
   if (materialTypes.indexOf(hdsMaterial.MaterialType.IMMERSIVE) < 0) {
     return hdsMaterial.MaterialLevel.SMOOTH;
   }
-  return hdsMaterial.MaterialLevel.EXQUISITE;
+  return hdsMaterial.MaterialLevel.ADAPTIVE;
 }

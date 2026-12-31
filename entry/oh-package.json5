@@ -7,6 +7,7 @@
   "license": "",
   "dependencies": {
     "osslibraries_ui": "^0.0.9",
+    "liblimi_ir_ohos.so": "file:./src/main/cpp/types/liblimi_ir_ohos"
   }
 }
 

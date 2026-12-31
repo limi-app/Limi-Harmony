@@ -18,7 +18,7 @@ struct SharePanelPage {
   @Local isEmpty: boolean = false;
   @Local isNotHasUrls: boolean = false;
   @Local isError: boolean = false;
-  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
+  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
   private session: UIExtensionContentSession | null = null;
 
   aboutToAppear(): void {

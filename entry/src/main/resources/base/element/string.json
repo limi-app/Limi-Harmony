@@ -21,10 +21,6 @@
       "value": "处理链接"
     },
     {
-      "name": "app_name",
-      "value": "Limi"
-    },
-    {
       "name": "edit_original_text",
       "value": "编辑原文"
     },
@@ -85,6 +81,10 @@
       "value": "取消"
     },
     {
+      "name": "clear",
+      "value": "清除"
+    },
+    {
       "name": "add",
       "value": "新增"
     },
@@ -99,14 +99,6 @@
     {
       "name": "scan_qrcode",
       "value": "扫描二维码"
-    },
-    {
-      "name": "bilibili_rule",
-      "value": "Bilibili"
-    },
-    {
-      "name": "bilibili_rule_desc",
-      "value": "将 b23.tv 短链还原为原始链接"
     },
     {
       "name": "utm_rule",
@@ -133,10 +125,6 @@
       "value": "云端规则"
     },
     {
-      "name": "exceptional_rules_group",
-      "value": "特殊规则"
-    },
-    {
       "name": "firefox_query_stripping_rule",
       "value": "Firefox Query Parameter Stripping"
     },
@@ -155,6 +143,46 @@
     {
       "name": "clear_urls_rule",
       "value": "ClearURLs.xyz"
+    },
+    {
+      "name": "untracker_rule",
+      "value": "Untracker App"
+    },
+    {
+      "name": "rule_groups_search_placeholder",
+      "value": "搜索规则组"
+    },
+    {
+      "name": "rule_groups_search_in_source",
+      "value": "搜索 %s 规则组"
+    },
+    {
+      "name": "rule_groups_empty",
+      "value": "未找到匹配的规则组"
+    },
+    {
+      "name": "rule_groups_enable_all",
+      "value": "全部启用"
+    },
+    {
+      "name": "rule_groups_disable_all",
+      "value": "全部停用"
+    },
+    {
+      "name": "rule_groups_reset_default",
+      "value": "恢复默认"
+    },
+    {
+      "name": "rule_groups_enabled_summary",
+      "value": "已启用 %d / %d 组"
+    },
+    {
+      "name": "rule_group_rule_count",
+      "value": "%d 条规则"
+    },
+    {
+      "name": "rule_group_unsupported",
+      "value": "暂不支持（包含自定义脚本）"
     },
     {
       "name": "sync_rules",
@@ -177,6 +205,10 @@
       "value": "当前版本：%s"
     },
     {
+      "name": "unknown",
+      "value": "未知"
+    },
+    {
       "name": "no_history",
       "value": "暂无历史"
     },
@@ -189,12 +221,28 @@
       "value": "新处理结果不存储到历史记录，已存储的历史记录不受影响"
     },
     {
-      "name": "use_intent_filter",
-      "value": "使用意图过滤器"
+      "name": "github_token",
+      "value": "GitHub 访问令牌"
     },
     {
-      "name": "use_intent_filter_desc",
-      "value": "使用 Intent 过滤器替代系统分享菜单"
+      "name": "github_token_desc",
+      "value": "同步 GitHub 规则源时附带鉴权头，避免 API 频率受限"
+    },
+    {
+      "name": "github_token_dialog_hint",
+      "value": "仅在访问 GitHub 域名时携带此令牌，不会发送至其他规则源"
+    },
+    {
+      "name": "github_token_configured",
+      "value": "已配置"
+    },
+    {
+      "name": "github_token_not_configured",
+      "value": "未配置"
+    },
+    {
+      "name": "github_token_placeholder",
+      "value": "ghp_... 或 github_pat_..."
     },
     {
       "name": "general",
@@ -207,6 +255,10 @@
     {
       "name": "about_limi",
       "value": "关于 Limi"
+    },
+    {
+      "name": "about_limi_version",
+      "value": "版本：%s"
     },
     {
       "name": "original_text",
@@ -253,28 +305,12 @@
       "value": "未在图片中找到二维码"
     },
     {
-      "name": "input_or_paste_text",
+      "name": "edit_original_text_placeholder",
       "value": "输入或粘贴包含链接的文本"
-    },
-    {
-      "name": "process",
-      "value": "处理"
-    },
-    {
-      "name": "close",
-      "value": "关闭"
-    },
-    {
-      "name": "processing",
-      "value": "处理中..."
     },
     {
       "name": "process_link",
       "value": "处理链接"
-    },
-    {
-      "name": "version_label",
-      "value": "版本：%s"
     }
   ]
 }

@@ -1,25 +1,11 @@
 import { RuleConfig } from '../data/rules/RuleConfig';
-import { processUTMParams } from './rules/common/UTMParams';
-import { processUTMParamsEnhanced } from './rules/common/UTMParamsEnhanced';
-import { getBilibiliRedirectTargetHost, processBilibiliRedirectUrl } from './rules/bilibili/BilibiliRedirects';
-import { isBilibiliNoParamsTarget, processBilibiliNoParamsUrl } from './rules/bilibili/BilibiliNoParams';
-import {
-  getCachedQueryStripping,
-  getCachedCleanUrlsRules,
-  getCachedDebounceRules,
-  getCachedQueryFilterRules,
-  getCachedClearUrlsRules,
-} from './rules/cloud/CloudRuleRepository';
-import { processQueryStripping } from './rules/cloud/firefox/QueryStripping';
-import { processCleanUrls } from './rules/cloud/brave/CleanUrls';
-import { processDebounce } from './rules/cloud/brave/Debounce';
-import { processQueryFilter } from './rules/cloud/brave/QueryFilter';
-import { processClearUrls } from './rules/cloud/clearurls/ClearUrls';
-import { extractUrlList, ParsedUrl, parseUrl } from '../utils/LinkExtractor';
+import { IrPreferenceKeys, LimiIrEngine } from '../ir/LimiIrEngine';
+import { GITHUB_TOKEN_KEY } from './rules/cloud/CloudRuleRepository';
+import { fetchBodyText, fetchRedirectLocation } from '../utils/HttpUtil';
+import { extractUrlList } from '../utils/LinkExtractor';
 import { PreferencesHelper } from '../utils/PreferencesHelper';
 
 export class RuleIds {
-  static readonly BILIBILI: string = 'bilibili_rules';
   static readonly UTM_PARAMS: string = 'utm_params_rules';
   static readonly UTM_PARAMS_ENHANCED: string = 'utm_params_enhanced_rules';
   static readonly FIREFOX_QUERY_STRIPPING: string = 'firefox_query_stripping_rules';
@@ -27,10 +13,13 @@ export class RuleIds {
   static readonly BRAVE_DEBOUNCE: string = 'brave_debounce_rules';
   static readonly BRAVE_QUERY_FILTER: string = 'brave_query_filter_rules';
   static readonly CLEAR_URLS: string = 'clear_urls_rules';
+  static readonly UNTRACKER: string = 'untracker_rules';
+  static readonly RULE_OVERRIDES: string = IrPreferenceKeys.RULE_OVERRIDES;
   static readonly INCOGNITO_MODE: string = 'incognito_mode';
+  static readonly GITHUB_TOKEN: string = GITHUB_TOKEN_KEY;
 }
 
-const URL_SCHEME_REGEX: RegExp = /^[a-zA-Z][a-zA-Z0-9+.-]*$/;
+const URL_SCHEME_REGEX: RegExp = new RegExp('^[a-zA-Z][a-zA-Z0-9+.-]*$');
 
 /**
  * 判断链接是否自带协议头。
@@ -48,11 +37,9 @@ export function hasUrlScheme(urlString: string): boolean {
   if (!URL_SCHEME_REGEX.test(candidate)) {
     return false;
   }
-  // 排除域名形态的 host:port（如 a.com:8080）
   if (candidate.indexOf('.') >= 0) {
     return false;
   }
-  // 排除端口号形态的 host:port（如 localhost:3000、intranet:8080）
   const afterColon = urlString.substring(colonIndex + 1);
   if (isDigitsOnly(afterColon)) {
     return false;
@@ -96,88 +83,34 @@ export function applyOriginalSchemeStyle(result: string, hadScheme: boolean): st
   return result;
 }
 
-export async function processUrl(urlString: string): Promise<string> {
-  const ruleConfig = new RuleConfig();
-  ruleConfig.UTMParams = PreferencesHelper.getBoolean(RuleIds.UTM_PARAMS, true);
-  ruleConfig.UTMParamsEnhanced = PreferencesHelper.getBoolean(RuleIds.UTM_PARAMS_ENHANCED, false);
-  ruleConfig.bilibili = PreferencesHelper.getBoolean(RuleIds.BILIBILI, true);
-  ruleConfig.firefoxQueryStripping = PreferencesHelper.getBoolean(RuleIds.FIREFOX_QUERY_STRIPPING, false);
-  ruleConfig.braveCleanUrls = PreferencesHelper.getBoolean(RuleIds.BRAVE_CLEAN_URLS, false);
-  ruleConfig.braveDebounce = PreferencesHelper.getBoolean(RuleIds.BRAVE_DEBOUNCE, false);
-  ruleConfig.braveQueryFilter = PreferencesHelper.getBoolean(RuleIds.BRAVE_QUERY_FILTER, false);
-  ruleConfig.clearUrls = PreferencesHelper.getBoolean(RuleIds.CLEAR_URLS, false);
-
-  const hadScheme = hasUrlScheme(urlString);
-  let finalUrl = ensureUrlScheme(urlString);
-
-  // 第一层：去重定向跳转（Brave Debounce）
-  if (ruleConfig.braveDebounce) {
-    const rules = getCachedDebounceRules();
-    if (rules.length > 0) {
-      const target = processDebounce(finalUrl, rules);
-      if (target !== null) {
-        finalUrl = target;
-      }
-    }
-  }
-
-  // 第二层：特定 Host 匹配处理
-  const parsed: ParsedUrl | null = parseUrl(finalUrl);
-  if (parsed !== null) {
-    const host = parsed.host.toLowerCase();
-
-    if (ruleConfig.bilibili && isInHostList(host, getBilibiliRedirectTargetHost())) {
-      finalUrl = await processBilibiliRedirectUrl(finalUrl);
-    } else if (ruleConfig.bilibili && isBilibiliNoParamsTarget(host)) {
-      finalUrl = processBilibiliNoParamsUrl(finalUrl);
-    }
-  }
-
-  // 第三层：通用参数去除处理
-  if (ruleConfig.UTMParams) {
-    finalUrl = processUTMParams(finalUrl);
-  }
-  if (ruleConfig.UTMParamsEnhanced) {
-    finalUrl = processUTMParamsEnhanced(finalUrl);
-  }
-  if (ruleConfig.firefoxQueryStripping) {
-    const cloudData = getCachedQueryStripping();
-    if (cloudData.stripList.length > 0) {
-      finalUrl = processQueryStripping(finalUrl, cloudData.stripList, cloudData.allowList);
-    }
-  }
-  if (ruleConfig.braveCleanUrls) {
-    const rules = getCachedCleanUrlsRules();
-    if (rules.length > 0) {
-      finalUrl = processCleanUrls(finalUrl, rules);
-    }
-  }
-  if (ruleConfig.braveQueryFilter) {
-    const rules = getCachedQueryFilterRules();
-    if (rules.length > 0) {
-      finalUrl = processQueryFilter(finalUrl, rules);
-    }
-  }
-  if (ruleConfig.clearUrls) {
-    const catalog = getCachedClearUrlsRules();
-    if (catalog.providers.size > 0) {
-      finalUrl = processClearUrls(finalUrl, catalog);
-    }
-  }
-
-  if (finalUrl.length === 0) {
-    return urlString;
-  }
-  return applyOriginalSchemeStyle(finalUrl, hadScheme);
+function loadCurrentRuleConfig(): RuleConfig {
+  const config = new RuleConfig();
+  config.UTMParams = PreferencesHelper.getBoolean(RuleIds.UTM_PARAMS, true);
+  config.UTMParamsEnhanced = PreferencesHelper.getBoolean(RuleIds.UTM_PARAMS_ENHANCED, false);
+  config.firefoxQueryStripping = PreferencesHelper.getBoolean(RuleIds.FIREFOX_QUERY_STRIPPING, false);
+  config.braveCleanUrls = PreferencesHelper.getBoolean(RuleIds.BRAVE_CLEAN_URLS, false);
+  config.braveDebounce = PreferencesHelper.getBoolean(RuleIds.BRAVE_DEBOUNCE, false);
+  config.braveQueryFilter = PreferencesHelper.getBoolean(RuleIds.BRAVE_QUERY_FILTER, false);
+  config.clearUrls = PreferencesHelper.getBoolean(RuleIds.CLEAR_URLS, false);
+  config.untracker = PreferencesHelper.getBoolean(RuleIds.UNTRACKER, false);
+  return config;
 }
 
-function isInHostList(host: string, hosts: string[]): boolean {
-  for (let i = 0; i < hosts.length; i++) {
-    if (host === hosts[i].toLowerCase()) {
-      return true;
-    }
-  }
-  return false;
+export async function processUrl(urlString: string): Promise<string> {
+  const ruleConfig = loadCurrentRuleConfig();
+  const activeMask = LimiIrEngine.activeMaskFromConfig(ruleConfig);
+  const inputs = LimiIrEngine.loadCurrentInputs();
+  const overrides = LimiIrEngine.loadRuleOverrides();
+
+  const cleanResult = await LimiIrEngine.cleanUrlWithNetwork(
+    urlString,
+    inputs,
+    activeMask,
+    overrides,
+    (url: string): Promise<string | null> => fetchRedirectLocation(url),
+    (url: string): Promise<string | null> => fetchBodyText(url),
+  );
+  return cleanResult.cleanedUrl.length > 0 ? cleanResult.cleanedUrl : urlString;
 }
 
 export interface ProcessLinksResult {
@@ -189,22 +122,24 @@ export interface ProcessLinksResult {
 
 export async function processLinksInText(text: string): Promise<ProcessLinksResult> {
   if (text.length === 0) {
-    return {
+    const emptyRes: ProcessLinksResult = {
       processedText: '',
       processedUrlList: [],
       isEmpty: true,
-      isNotHasUrls: false
+      isNotHasUrls: false,
     };
+    return emptyRes;
   }
 
   const urls = extractUrlList(text, true, false);
   if (urls.length === 0) {
-    return {
+    const noUrlRes: ProcessLinksResult = {
       processedText: text,
       processedUrlList: [],
       isEmpty: false,
-      isNotHasUrls: true
+      isNotHasUrls: true,
     };
+    return noUrlRes;
   }
 
   const processedUrlList: string[] = [];
@@ -214,10 +149,11 @@ export async function processLinksInText(text: string): Promise<ProcessLinksResu
     processedUrlList.push(processed);
     resultText = resultText.replaceAll(urls[i], processed);
   }
-  return {
+  const res: ProcessLinksResult = {
     processedText: resultText,
     processedUrlList: processedUrlList,
     isEmpty: false,
-    isNotHasUrls: false
+    isNotHasUrls: false,
   };
+  return res;
 }

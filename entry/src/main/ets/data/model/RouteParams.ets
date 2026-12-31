@@ -4,3 +4,7 @@ export interface HistoryDetailParams {
   processedUrl: string;
   datetime: string;
 }
+
+export interface RuleGroupParams {
+  sourceId: string;
+}
