@@ -1,4 +1,5 @@
 import {
+  BlurStrategy,
   hdsMaterial,
   HdsNavigationTitle,
   HdsNavigationTitleBarOptions,
@@ -21,6 +22,9 @@ export function buildTitleBarOpts(
     if (contentOverrides.menu !== undefined) {
       content.menu = contentOverrides.menu;
     }
+    if (contentOverrides.bottomBuilder !== undefined) {
+      content.bottomBuilder = contentOverrides.bottomBuilder;
+    }
   }
   return {
     content: content,
@@ -32,13 +36,14 @@ export function buildTitleBarOpts(
         blurEffectiveStartOffset: LengthMetrics.vp(0),
         blurEffectiveEndOffset: LengthMetrics.vp(20)
       },
+      blurStrategy: BlurStrategy.ENABLE,
       systemMaterialEffect: {
         materialType: getMaterialType(),
         materialLevel: materialLevel
       },
       originalStyle: {
         backgroundStyle: {
-          backgroundColor: Color.Transparent,
+          backgroundColor: $r('sys.color.ohos_id_color_background'),
         },
         contentStyle: {
           titleStyle: {
@@ -57,7 +62,7 @@ export function buildTitleBarOpts(
       },
       scrollEffectStyle: {
         backgroundStyle: {
-          backgroundColor: Color.Transparent
+          backgroundColor: $r('sys.color.ohos_id_color_background_transparent')
         },
         contentStyle: {
           titleStyle: {

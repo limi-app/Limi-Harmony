@@ -118,6 +118,20 @@ export function createToggleMaterial(): uiMaterial.Material | undefined {
   return undefined;
 }
 
+export function createTitleBarSearchMaterial(): uiMaterial.Material | undefined {
+  if (deviceInfo.apiAvailable('26.0.0')) {
+    if (immersiveStateEnabled()) {
+      const options: uiMaterial.ImmersiveOptions = {
+        style: uiMaterial.ImmersiveStyle.THIN,
+        interactive: true,
+        lightEffect: { color: Color.White },
+      };
+      return new uiMaterial.ImmersiveMaterial(options);
+    }
+  }
+  return undefined;
+}
+
 // 官方"沉浸光感生效范围外"的替代方案：backgroundEffect 玻璃效果（API 11+，不受 26 生效范围约束）
 export function glassEffect(): BackgroundEffectOptions {
   const options: BackgroundEffectOptions = {

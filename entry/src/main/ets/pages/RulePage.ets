@@ -61,7 +61,6 @@ export struct RulePage {
   @Param clearUrlsVersion: string = '';
   @Param untrackerVersion: string = '';
   @Param overridesRevision: number = 0;
-  @Param scroller?: Scroller = undefined;
   @Event onCloudRuleEnabledChange: (id: string, value: boolean) => void = () => {
   };
   private readonly localRuleItems: RuleItem[] = [
@@ -307,7 +306,6 @@ export struct RulePage {
   build() {
     PreferenceGroup({
       sections: this.getRuleSections(),
-      scroller: this.scroller,
       itemContent: (item: PreferenceItem, index: number) => {
         this.renderRuleItem(item, index);
       },

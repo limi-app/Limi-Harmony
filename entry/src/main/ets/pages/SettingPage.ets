@@ -30,7 +30,6 @@ export struct SettingPage {
   @Local tokenDraft: string = '';
   @Local appVersion: string = '';
   @Local tokenSheetType: SheetType = SheetType.BOTTOM;
-  @Param scroller?: Scroller = undefined;
   @Param keyboardHeightVp: number = 0;
 
   async aboutToAppear(): Promise<void> {
@@ -170,7 +169,6 @@ export struct SettingPage {
     Column() {
       PreferenceGroup({
         sections: this.getSettingSections(),
-        scroller: this.scroller,
         itemContent: (item: PreferenceItem, index: number) => {
           this.renderSettingItem(item, index);
         },

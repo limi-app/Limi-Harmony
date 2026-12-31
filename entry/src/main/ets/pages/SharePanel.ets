@@ -27,7 +27,6 @@ struct SharePanelPage {
   @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
   private session: UIExtensionContentSession | null = null;
   private windowProxy: uiExtension.WindowProxy | null = null;
-  private panelScroller: Scroller = new Scroller();
   private onAvoidAreaChange: (info: uiExtension.AvoidAreaInfo) => void = (info: uiExtension.AvoidAreaInfo) => {
     if (info.type === window.AvoidAreaType.TYPE_KEYBOARD) {
       const nextVp = info.area.bottomRect.height > 0
@@ -124,7 +123,7 @@ struct SharePanelPage {
 
   build() {
     HdsNavigation() {
-      Scroll(this.panelScroller) {
+      Scroll() {
         Column() {
           ProcessPanel({
             isEditing: this.isEditing,
@@ -170,7 +169,6 @@ struct SharePanelPage {
       .edgeEffect(EdgeEffect.Spring)
       .clip(false)
     }
-    .bindToScrollable([this.panelScroller])
     .backgroundColor($r('sys.color.background_secondary'))
     .titleMode(HdsNavigationTitleMode.MINI)
     .mode(NavigationMode.Stack)

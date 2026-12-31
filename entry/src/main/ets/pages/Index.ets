@@ -96,9 +96,6 @@ struct Index {
   @Local overridesRevision: number = 0;
   @Local syncErrorDetail: string = '';
   private tabController: HdsTabsController = new HdsTabsController();
-  private homeScroller: Scroller = new Scroller();
-  private ruleScroller: Scroller = new Scroller();
-  private settingScroller: Scroller = new Scroller();
   private mainWindow: window.Window | null = null;
   private onKeyboardHeightChange: (heightPx: number) => void = (heightPx: number) => {
     const nextVp = heightPx > 0 ? this.getUIContext().px2vp(heightPx) : 0;
@@ -184,14 +181,12 @@ struct Index {
                   clearUrlsVersion: this.clearUrlsVersion,
                   untrackerVersion: this.untrackerVersion,
                   overridesRevision: this.overridesRevision,
-                  scroller: this.ruleScroller,
                   onCloudRuleEnabledChange: (id: string, value: boolean) => {
                     this.onCloudRuleEnabledChange(id, value);
                   }
                 })
               } else {
                 SettingPage({
-                  scroller: this.settingScroller,
                   keyboardHeightVp: this.keyboardHeightVp,
                 })
               }
@@ -220,7 +215,6 @@ struct Index {
         })
         .clip(false)
       }
-      .bindToScrollable([this.homeScroller, this.ruleScroller, this.settingScroller])
       .titleMode(HdsNavigationTitleMode.MINI)
       .mode(NavigationMode.Stack)
       .titleBar(buildTitleBarOpts(this.currentPage === 0 ? 'Limi' : MENU_CONFIG[this.currentPage].label,
@@ -297,7 +291,6 @@ struct Index {
     } else {
       PreferenceGroup({
         sections: this.getHistorySections(),
-        scroller: this.homeScroller,
         itemContent: (item: PreferenceItem, index: number) => {
           this.renderHistoryItem(item, index);
         },

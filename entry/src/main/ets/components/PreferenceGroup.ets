@@ -27,7 +27,6 @@ export struct PreferenceGroup {
   @Param sections: ListGroupSection[] = [];
   @Param space: number = 12;
   @Param cardRadius: number = 21;
-  @Param scroller?: Scroller = undefined;
   @BuilderParam itemContent: (item: PreferenceItem, index: number) => void = this.defaultItemContent;
 
   @Builder
@@ -42,7 +41,7 @@ export struct PreferenceGroup {
   }
 
   build() {
-    List({ space: this.space, scroller: this.scroller }) {
+    List({ space: this.space }) {
       ForEach(this.sections, (section: ListGroupSection, sectionIndex: number) => {
         if (this.hasTitle(section)) {
           ListItem() {

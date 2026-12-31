@@ -1,9 +1,13 @@
 import {
+  BottomBuilderParams,
+  BottomBuilderShowType,
   hdsMaterial,
   HdsNavigation,
   HdsNavigationTitleMode,
   IconStyleMode,
 } from '@kit.UIDesignKit';
+import { ComponentContent } from '@kit.ArkUI';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { RuleGroupParams } from '../data/model/RouteParams';
 import { IrPreferenceKeys, LimiIrEngine } from '../ir/LimiIrEngine';
 import {
@@ -15,6 +19,68 @@ import {
 import { PreferencesHelper } from '../utils/PreferencesHelper';
 import { SwitchItem } from '../components/PreferenceGroup';
 import { buildTitleBarOpts, getMaterialLevel } from '../components/TitleBarBuilder';
+import { createTitleBarSearchMaterial } from '../components/ImmersiveLight';
+
+class SearchBarParams {
+  placeholder: Resource;
+  onQueryChange: (value: string) => void;
+
+  constructor(placeholder: Resource, onQueryChange: (value: string) => void) {
+    this.placeholder = placeholder;
+    this.onQueryChange = onQueryChange;
+  }
+}
+
+@ComponentV2
+struct TitleBarSearchContent {
+  @Param placeholder: Resource = $r('app.string.rule_groups_search_placeholder');
+  @Event onQueryChange: (value: string) => void = () => {
+  };
+  @Local query: string = '';
+
+  build() {
+    Column() {
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        Search({
+          value: this.query,
+          placeholder: this.placeholder,
+        })
+          .width('100%')
+          .height(40)
+          .backgroundColor(Color.Transparent)
+          .systemMaterial(createTitleBarSearchMaterial())
+          .onChange((value: string) => {
+            this.query = value;
+            this.onQueryChange(value);
+          })
+      } else {
+        Search({
+          value: this.query,
+          placeholder: this.placeholder,
+        })
+          .width('100%')
+          .height(40)
+          .backgroundColor($r('sys.color.comp_background_tertiary'))
+          .onChange((value: string) => {
+            this.query = value;
+            this.onQueryChange(value);
+          })
+      }
+    }
+    .width('100%')
+    .height(56)
+    .padding({ left: 16, right: 16 })
+    .justifyContent(FlexAlign.Center)
+  }
+}
+
+@Builder
+function buildTitleBarSearch(params: SearchBarParams): void {
+  TitleBarSearchContent({
+    placeholder: params.placeholder,
+    onQueryChange: params.onQueryChange,
+  })
+}
 
 class RuleGroupDataSource implements IDataSource {
   private items: IrRuleGroupInfo[] = [];
@@ -60,6 +126,7 @@ struct RuleGroupPage {
   @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
   private dataSource: RuleGroupDataSource = new RuleGroupDataSource();
   private listScroller: Scroller = new Scroller();
+  private searchBarComponent: ComponentContent<SearchBarParams> | undefined = undefined;
 
   aboutToAppear(): void {
     const params = this.getUIContext().getRouter().getParams() as RuleGroupParams;
@@ -67,7 +134,42 @@ struct RuleGroupPage {
       this.sourceId = params.sourceId;
     }
     this.customMaterialLevel = getMaterialLevel();
+    this.searchBarComponent = new ComponentContent<SearchBarParams>(
+      this.getUIContext(),
+      wrapBuilder(buildTitleBarSearch),
+      new SearchBarParams(
+        $r('app.string.rule_groups_search_in_source', this.getSourceTitleText()),
+        (value: string) => {
+          this.searchQuery = value;
+          this.applyFilter();
+        },
+      ),
+    );
     this.loadGroups();
+  }
+
+  aboutToDisappear(): void {
+    if (this.searchBarComponent !== undefined) {
+      this.searchBarComponent.dispose();
+      this.searchBarComponent = undefined;
+    }
+  }
+
+  @Builder
+  emptyBottomBuilder(): void {
+  }
+
+  private buildSearchBottomBuilder(): BottomBuilderParams | undefined {
+    if (this.allGroups.length === 0 || this.searchBarComponent === undefined) {
+      return undefined;
+    }
+    const bottomParams: BottomBuilderParams = {
+      builder: (): void => this.emptyBottomBuilder(),
+      builderComponent: this.searchBarComponent,
+      height: 56,
+      showType: BottomBuilderShowType.DIRECTLY_SHOW,
+    };
+    return bottomParams;
   }
 
   loadGroups(): void {
@@ -102,6 +204,9 @@ struct RuleGroupPage {
     }
     this.filteredCount = matched.length;
     this.dataSource.replaceAll(matched);
+    if (matched.length > 0) {
+      this.listScroller.scrollToIndex(0);
+    }
   }
 
   getPageTitle(): Resource {
@@ -206,23 +311,6 @@ struct RuleGroupPage {
   build() {
     HdsNavigation() {
       List({ space: 12, scroller: this.listScroller }) {
-        if (this.allGroups.length > 0) {
-          ListItem() {
-            Search({
-              value: this.searchQuery,
-              placeholder: $r('app.string.rule_groups_search_in_source', this.getSourceTitleText()),
-            })
-              .width('100%')
-              .height(40)
-              .backgroundColor($r('sys.color.comp_background_list_card'))
-              .onChange((value: string) => {
-                this.searchQuery = value;
-                this.applyFilter();
-              })
-          }
-          .margin({ top: 8 })
-        }
-
         if (this.allGroups.length === 0 || this.filteredCount === 0) {
           ListItem() {
             Column() {
@@ -243,7 +331,7 @@ struct RuleGroupPage {
               .fontSize(14)
               .fontColor($r('sys.color.font_secondary'))
               .fontWeight(FontWeight.Medium)
-              .margin({ left: 14 })
+              .margin({ left: 14, top: 8 })
           }
 
           ListItemGroup() {
@@ -281,7 +369,6 @@ struct RuleGroupPage {
       .cachedCount(12, true)
       .edgeEffect(EdgeEffect.Spring)
     }
-    .bindToScrollable([this.listScroller])
     .backgroundColor($r('sys.color.background_secondary'))
     .titleMode(HdsNavigationTitleMode.MINI)
     .mode(NavigationMode.Stack)
@@ -291,6 +378,7 @@ struct RuleGroupPage {
           this.getUIContext().getRouter().back();
         }
       },
+      bottomBuilder: this.buildSearchBottomBuilder(),
       menu: this.countSupportedGroups() > 0 ? {
         maxCount: 1,
         value: [

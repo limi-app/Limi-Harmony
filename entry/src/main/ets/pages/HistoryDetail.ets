@@ -16,7 +16,6 @@ struct HistoryDetail {
   @Local datetime: string = '';
   @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
   private historyId: number = -1;
-  private listScroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     const params = this.getUIContext().getRouter().getParams() as HistoryDetailParams;
@@ -31,7 +30,7 @@ struct HistoryDetail {
 
   build() {
     HdsNavigation() {
-      List({ space: 12, scroller: this.listScroller }) {
+      List({ space: 12 }) {
         ListItem() {
           Column({ space: 14 }) {
             Column({ space: 6 }) {
@@ -100,7 +99,6 @@ struct HistoryDetail {
       .clip(false)
       .edgeEffect(EdgeEffect.Spring)
     }
-    .bindToScrollable([this.listScroller])
     .backgroundColor($r('sys.color.background_secondary'))
     .titleMode(HdsNavigationTitleMode.MINI)
     .mode(NavigationMode.Stack)
