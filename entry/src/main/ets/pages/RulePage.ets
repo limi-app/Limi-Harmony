@@ -63,6 +63,7 @@ export struct RulePage {
   @Param overridesRevision: number = 0;
   @Event onCloudRuleEnabledChange: (id: string, value: boolean) => void = () => {
   };
+  @Event onOpenRuleGroups: ((sourceId: string) => void) | undefined = undefined;
   private readonly localRuleItems: RuleItem[] = [
     {
       id: RuleId.UTM_PARAMS,
@@ -209,6 +210,10 @@ export struct RulePage {
 
   openRuleGroups(id: string): void {
     const sourceId = id === RuleId.CLEAR_URLS ? IrSourceId.CLEAR_URLS : IrSourceId.UNTRACKER;
+    if (this.onOpenRuleGroups !== undefined) {
+      this.onOpenRuleGroups(sourceId);
+      return;
+    }
     const params: RuleGroupParams = {
       sourceId: sourceId,
     };

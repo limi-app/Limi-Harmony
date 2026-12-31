@@ -32,6 +32,7 @@ import {
 import { HistoryDetailParams } from '../data/model/RouteParams';
 import { ListGroupSection, NavigationItem, PreferenceGroup, PreferenceItem } from '../components/PreferenceGroup';
 import { ProcessPanel } from '../components/ProcessPanel';
+import { DesktopShell } from '../desktop/DesktopShell';
 import { buildTitleBarOpts, getMaterialLevel, getMaterialType } from '../components/TitleBarBuilder';
 import { applySheetMaterial, createTitleBarSurfaceMaterial } from '../components/ImmersiveLight';
 import { computeSheetBottomPaddingVp, isWideWindowVp, windowLayout } from '../utils/ResponsiveLayout';
@@ -169,8 +170,57 @@ struct Index {
     this.historyList = await HistoryDB.getAllSortedByDatetimeDesc();
   }
 
+  async deleteHistoryById(id: number): Promise<void> {
+    if (id >= 0) {
+      await HistoryDB.deleteById(id);
+      await this.loadHistory();
+    }
+  }
+
   build() {
-    HdsNavigation() {
+    Stack() {
+      if (windowLayout.isDesktop) {
+        DesktopShell({
+          historyList: this.historyList,
+          anyCloudRuleEnabled: this.anyCloudRuleEnabled,
+          isSyncing: this.isSyncing,
+          cloudVersionTime: this.cloudVersionTime,
+          braveCleanUrlsVersion: this.braveCleanUrlsVersion,
+          braveDebounceVersion: this.braveDebounceVersion,
+          braveQueryFilterVersion: this.braveQueryFilterVersion,
+          clearUrlsVersion: this.clearUrlsVersion,
+          untrackerVersion: this.untrackerVersion,
+          overridesRevision: this.overridesRevision,
+          keyboardHeightVp: this.keyboardHeightVp,
+          onOpenTextSheet: () => {
+            this.openTextSheet();
+          },
+          onProcessDroppedText: (text: string) => {
+            this.inputSheetType = isWideWindowVp(windowLayout.widthVp) ? SheetType.CENTER : SheetType.BOTTOM;
+            this.isEditing = false;
+            this.editText = text;
+            this.originalText = text;
+            this.showInputSheet = true;
+            this.processInputText();
+          },
+          onDeleteHistory: (id: number) => {
+            this.deleteHistoryById(id);
+          },
+          onCloudRuleEnabledChange: (id: string, value: boolean) => {
+            this.onCloudRuleEnabledChange(id, value);
+          },
+          onSyncRules: () => {
+            this.syncCloudRules();
+          },
+          onReloadHistory: () => {
+            this.loadHistory();
+          },
+          onOverridesBump: () => {
+            this.overridesRevision += 1;
+          },
+        })
+      } else {
+        HdsNavigation() {
       HdsTabs({ controller: this.tabController, index: this.currentPage }) {
         ForEach(MENU_CONFIG, (item: MenuItem, index: number) => {
           TabContent() {
@@ -247,9 +297,13 @@ struct Index {
         stackBuilder: this.isSyncing ? (): void => this.SyncLoadingBuilder() : undefined,
       } : { menu: {} }))
     .hideBackButton(true)
+      .width('100%')
+      .height('100%')
+      .backgroundColor($r('sys.color.background_secondary'))
+      }
+    }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('sys.color.background_secondary'))
     .bindSheet(this.showInputSheet, this.SheetContent(), applySheetMaterial({
       height: SheetSize.FIT_CONTENT,
       showClose: true,

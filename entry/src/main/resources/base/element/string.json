@@ -311,6 +311,10 @@
     {
       "name": "process_link",
       "value": "处理链接"
+    },
+    {
+      "name": "open_in_browser",
+      "value": "在浏览器中打开"
     }
   ]
 }

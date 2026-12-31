@@ -1,6 +1,7 @@
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { uiMaterial } from '@kit.ArkUI';
 import { hdsEffect } from '@kit.UIDesignKit';
+import { isDesktopDevice } from '../utils/ResponsiveLayout';
 
 export function createLightFadeInAnimation(): AnimateParam {
   const param: AnimateParam = {
@@ -93,6 +94,9 @@ export function immersiveStateEnabled(): boolean {
 export function applySheetMaterial(options: SheetOptions): SheetOptions {
   if (options.keyboardAvoidMode === undefined) {
     options.keyboardAvoidMode = SheetKeyboardAvoidMode.NONE;
+  }
+  if (isDesktopDevice() && options.preferType === undefined) {
+    options.preferType = SheetType.CENTER;
   }
   if (deviceInfo.apiAvailable('26.0.0')) {
     if (immersiveStateEnabled()) {

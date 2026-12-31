@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@ohos/hypium';
 import {
   computeSheetBottomPaddingVp,
+  computeTitleButtonAvoidRightVp,
+  DEFAULT_DESKTOP_TITLE_BUTTON_AVOID_VP,
   horizontalMarginForWidthVp,
   isWideWindowVp,
 } from '../main/ets/utils/ResponsiveLayout';
@@ -26,6 +28,12 @@ export default function responsiveLayoutTest() {
       expect(isWideWindowVp(599)).assertFalse();
       expect(isWideWindowVp(600)).assertTrue();
       expect(isWideWindowVp(940)).assertTrue();
+    });
+
+    it('computesDesktopTitleButtonAvoidance', 0, () => {
+      expect(computeTitleButtonAvoidRightVp(0, 0)).assertEqual(DEFAULT_DESKTOP_TITLE_BUTTON_AVOID_VP);
+      expect(computeTitleButtonAvoidRightVp(16, 128)).assertEqual(156);
+      expect(computeTitleButtonAvoidRightVp(8, 100)).assertEqual(132);
     });
 
     it('computesSheetBottomPaddingAcrossBottomAndCenterSheets', 0, () => {

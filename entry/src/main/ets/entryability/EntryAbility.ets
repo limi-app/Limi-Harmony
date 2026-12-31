@@ -3,7 +3,11 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { display, window } from '@kit.ArkUI';
 import { PreferencesHelper } from '../utils/PreferencesHelper';
 import { HistoryDB } from '../utils/HistoryDB';
-import { windowLayout } from '../utils/ResponsiveLayout';
+import {
+  DESKTOP_TITLE_BAR_HEIGHT_VP,
+  isDesktopDevice,
+  windowLayout,
+} from '../utils/ResponsiveLayout';
 
 const DOMAIN = 0x0000;
 
@@ -12,6 +16,9 @@ export default class EntryAbility extends UIAbility {
   private onWindowSizeChange: (size: window.Size) => void = (size: window.Size) => {
     this.updateWindowLayout(size.width, size.height);
   };
+  private onTitleButtonRectChange: (rect: window.TitleButtonRect) => void = (rect: window.TitleButtonRect) => {
+    windowLayout.updateTitleButtonRect(rect.right, rect.width);
+  };
 
   private updateWindowLayout(widthPx: number, heightPx: number): void {
     try {
@@ -19,6 +26,38 @@ export default class EntryAbility extends UIAbility {
       windowLayout.updateFromPx(widthPx, heightPx, density);
     } catch (err) {
       hilog.warn(DOMAIN, 'EntryAbility', `updateWindowLayout failed: ${err}`);
+    }
+  }
+
+  private configureDesktopWindow(win: window.Window): void {
+    if (!isDesktopDevice()) {
+      return;
+    }
+    try {
+      win.setWindowDecorVisible(false);
+    } catch (err) {
+      hilog.warn(DOMAIN, 'EntryAbility', `setWindowDecorVisible failed: ${err}`);
+    }
+    try {
+      win.setWindowDecorHeight(DESKTOP_TITLE_BAR_HEIGHT_VP);
+    } catch (err) {
+      hilog.warn(DOMAIN, 'EntryAbility', `setWindowDecorHeight failed: ${err}`);
+    }
+    try {
+      win.setWindowTitleMoveEnabled(true);
+    } catch (err) {
+      hilog.warn(DOMAIN, 'EntryAbility', `setWindowTitleMoveEnabled failed: ${err}`);
+    }
+    try {
+      const rect = win.getTitleButtonRect();
+      windowLayout.updateTitleButtonRect(rect.right, rect.width);
+    } catch (err) {
+      hilog.warn(DOMAIN, 'EntryAbility', `getTitleButtonRect failed: ${err}`);
+    }
+    try {
+      win.on('windowTitleButtonRectChange', this.onTitleButtonRectChange);
+    } catch (err) {
+      hilog.warn(DOMAIN, 'EntryAbility', `subscribe windowTitleButtonRectChange failed: ${err}`);
     }
   }
 
@@ -54,6 +93,9 @@ export default class EntryAbility extends UIAbility {
         hilog.error(DOMAIN, 'testTag', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
         return;
       }
+      if (this.mainWindow !== null) {
+        this.configureDesktopWindow(this.mainWindow);
+      }
       hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
     });
   }
@@ -63,6 +105,12 @@ export default class EntryAbility extends UIAbility {
       try {
         this.mainWindow.off('windowSizeChange', this.onWindowSizeChange);
       } catch (_e) {
+      }
+      if (isDesktopDevice()) {
+        try {
+          this.mainWindow.off('windowTitleButtonRectChange', this.onTitleButtonRectChange);
+        } catch (_e) {
+        }
       }
       this.mainWindow = null;
     }

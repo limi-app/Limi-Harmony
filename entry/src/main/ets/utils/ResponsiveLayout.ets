@@ -1,5 +1,13 @@
+import { deviceInfo } from '@kit.BasicServicesKit';
+
 export const BREAKPOINT_MD_VP: number = 600;
 export const BREAKPOINT_LG_VP: number = 840;
+export const DESKTOP_TITLE_BAR_HEIGHT_VP: number = 56;
+export const DEFAULT_DESKTOP_TITLE_BUTTON_AVOID_VP: number = 152;
+
+export function isDesktopDevice(): boolean {
+  return deviceInfo.deviceType === '2in1';
+}
 
 export function horizontalMarginForWidthVp(widthVp: number): number {
   if (widthVp >= BREAKPOINT_LG_VP) {
@@ -15,17 +23,17 @@ export function isWideWindowVp(widthVp: number): boolean {
   return widthVp >= BREAKPOINT_MD_VP;
 }
 
+export function computeTitleButtonAvoidRightVp(rightVp: number, widthVp: number): number {
+  if (widthVp <= 0) {
+    return DEFAULT_DESKTOP_TITLE_BUTTON_AVOID_VP;
+  }
+  const safeRight = rightVp > 0 ? rightVp : 0;
+  return Math.max(132, Math.ceil(safeRight + widthVp + 12));
+}
+
 /**
  * Computes the bottom padding inside a `FIT_CONTENT` bindSheet Scroll so its content stays
  * completely clear of the soft keyboard on both `SheetType.BOTTOM` and `SheetType.CENTER`.
- *
- * - On `SheetType.BOTTOM`, adding `keyboardHeightVp + 16` lifts the bottom-anchored sheet
- *   above the IME, and `40` reserves home-indicator breathing room when the IME is hidden.
- * - On `SheetType.CENTER`, HarmonyOS keeps `FIT_CONTENT` sheets vertically centered in the
- *   window regardless of `SheetKeyboardAvoidMode`, so when the centered card would overlap
- *   the IME on short/wide screens (e.g. Pura X Max unfolded landscape), adding `2 * overlap + 32`
- *   bottom padding shifts the centered top upward by `overlap + 16` while keeping tall sheets
- *   cleanly centered with `20` vp bottom padding when no overlap occurs.
  */
 export function computeSheetBottomPaddingVp(
   isBottomSheet: boolean,
@@ -54,6 +62,8 @@ export class WindowLayoutState {
   @Trace widthVp: number = 360;
   @Trace heightVp: number = 780;
   @Trace horizontalMargin: number = 16;
+  @Trace isDesktop: boolean = isDesktopDevice();
+  @Trace titleButtonAvoidRightVp: number = isDesktopDevice() ? DEFAULT_DESKTOP_TITLE_BUTTON_AVOID_VP : 0;
 
   updateSizeVp(widthVp: number, heightVp: number): void {
     if (widthVp > 0) {
@@ -75,6 +85,10 @@ export class WindowLayoutState {
     const nextWidth = widthPx > 0 ? widthPx / densityPixels : 0;
     const nextHeight = heightPx > 0 ? heightPx / densityPixels : 0;
     this.updateSizeVp(nextWidth, nextHeight);
+  }
+
+  updateTitleButtonRect(rightVp: number, widthVp: number): void {
+    this.titleButtonAvoidRightVp = computeTitleButtonAvoidRightVp(rightVp, widthVp);
   }
 }
 

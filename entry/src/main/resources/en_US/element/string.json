@@ -311,6 +311,10 @@
     {
       "name": "process_link",
       "value": "Process Link"
+    },
+    {
+      "name": "open_in_browser",
+      "value": "Open in Browser"
     }
   ]
 }

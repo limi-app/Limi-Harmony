@@ -84,8 +84,9 @@ export struct PreferenceGroup {
     .width('100%')
     .height('100%')
     .padding({
-      left: windowLayout.horizontalMargin,
-      right: windowLayout.horizontalMargin
+      left: windowLayout.isDesktop ? 24 : windowLayout.horizontalMargin,
+      right: windowLayout.isDesktop ? 24 : windowLayout.horizontalMargin,
+      bottom: windowLayout.isDesktop ? 24 : 0,
     })
     .clip(false)
     .cachedCount(4, true)
@@ -182,6 +183,7 @@ export struct SwitchItem {
     })
     .borderRadius(16)
     .alignItems(VerticalAlign.Center)
+    .hoverEffect(this.clickable ? HoverEffect.Highlight : HoverEffect.None)
     .stateStyles({
       normal: {
         .backgroundColor(Color.Transparent)

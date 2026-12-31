@@ -23,8 +23,12 @@
         "name": "EntryAbility",
         "srcEntry": "./ets/entryability/EntryAbility.ets",
         "supportWindowMode": [
-          "fullscreen"
+          "fullscreen",
+          "split",
+          "floating"
         ],
+        "minWindowWidth": 720,
+        "minWindowHeight": 500,
         "description": "$string:EntryAbility_desc",
         "icon": "$media:layered_image",
         "label": "$string:EntryAbility_label",

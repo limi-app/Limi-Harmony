@@ -1,6 +1,9 @@
 import { ActionButton } from './ActionButton';
 import { ImmersiveGlassPill } from './ImmersiveGlassPill';
 import { glassEffect } from './ImmersiveLight';
+import { SymbolGlyphModifier } from '@kit.ArkUI';
+import { KeyCode } from '@kit.InputKit';
+import { openUrlInBrowser } from '../utils/BrowserUtil';
 
 @ComponentV2
 export struct ProcessPanel {
@@ -74,6 +77,18 @@ export struct ProcessPanel {
         .backgroundColor($r('sys.color.comp_background_tertiary'))
         .onChange((value: string) => {
           this.onEditTextChange(value);
+        })
+        .onKeyEvent((event: KeyEvent) => {
+          if (event.type === KeyType.Down && event.keyCode === KeyCode.KEYCODE_ENTER) {
+            const isCtrl = event.getModifierKeyState !== undefined && event.getModifierKeyState(['Ctrl']);
+            const canSubmit = this.editText.trim().length > 0 &&
+              (this.editText !== this.originalText || this.originalText.length === 0);
+            if (isCtrl && canSubmit) {
+              this.onOriginalTextChange(this.editText);
+              this.onIsEditingChange(false);
+              this.onConfirm(this.editText);
+            }
+          }
         })
         .margin({ bottom: 12 })
 
@@ -200,30 +215,55 @@ export struct ProcessPanel {
   }
 
   @Builder
+  urlContextMenu(url: string) {
+    Menu() {
+      MenuItem({
+        content: $r('app.string.copy'),
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.plus_square_on_square')),
+      })
+        .onClick(() => {
+          this.onCopy(url);
+        })
+      MenuItem({
+        content: $r('app.string.open_in_browser'),
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.arrow_up_right')),
+      })
+        .onClick(() => {
+          openUrlInBrowser(this.getUIContext(), url);
+        })
+    }
+  }
+
+  @Builder
   UrlListRow() {
     Scroll() {
       Row({ space: 8 }) {
         ForEach(this.processedUrlList, (url: string) => {
-          ImmersiveGlassPill({
-            fullWidth: false,
-            pillPadding: 12,
-            pillRadius: 20,
-            onPillClick: () => {
-              this.onCopy(url);
-            },
-          }) {
-            Row({ space: 8 }) {
-              SymbolGlyph(this.urlIcon)
-                .fontSize(18)
-                .fontColor([$r('sys.color.icon_secondary')])
+          Row() {
+            ImmersiveGlassPill({
+              fullWidth: false,
+              pillPadding: 12,
+              pillRadius: 20,
+              onPillClick: () => {
+                this.onCopy(url);
+              },
+            }) {
+              Row({ space: 8 }) {
+                SymbolGlyph(this.urlIcon)
+                  .fontSize(18)
+                  .fontColor([$r('sys.color.icon_secondary')])
 
-              Text(url)
-                .fontSize(12)
-                .fontColor($r('sys.color.font_primary'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(url)
+                  .fontSize(12)
+                  .fontColor($r('sys.color.font_primary'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
             }
           }
+          .hoverEffect(HoverEffect.Highlight)
+          .borderRadius(20)
+          .bindContextMenu(this.urlContextMenu(url), ResponseType.RightClick)
         }, (url: string, index: number) => `${index}`)
       }.clip(false)
     }
