@@ -57,7 +57,7 @@ struct RuleGroupPage {
   @Local filteredCount: number = 0;
   @Local searchQuery: string = '';
   @Local overrides: RuleOverrides = RuleOverridesHelper.empty();
-  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
+  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
   private dataSource: RuleGroupDataSource = new RuleGroupDataSource();
   private listScroller: Scroller = new Scroller();
 

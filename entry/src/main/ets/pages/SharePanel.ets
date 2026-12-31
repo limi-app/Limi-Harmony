@@ -24,7 +24,7 @@ struct SharePanelPage {
   @Local isNoQrCodeFound: boolean = false;
   @Local isError: boolean = false;
   @Local keyboardHeightVp: number = 0;
-  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
+  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
   private session: UIExtensionContentSession | null = null;
   private windowProxy: uiExtension.WindowProxy | null = null;
   private panelScroller: Scroller = new Scroller();

@@ -91,5 +91,5 @@ export function getMaterialLevel(): hdsMaterial.MaterialLevel {
   if (materialTypes.indexOf(hdsMaterial.MaterialType.IMMERSIVE) < 0) {
     return hdsMaterial.MaterialLevel.SMOOTH;
   }
-  return hdsMaterial.MaterialLevel.ADAPTIVE;
+  return hdsMaterial.MaterialLevel.EXQUISITE;
 }

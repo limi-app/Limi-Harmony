@@ -14,7 +14,7 @@ struct HistoryDetail {
   @Local originUrl: string = '';
   @Local processedUrl: string = '';
   @Local datetime: string = '';
-  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
+  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
   private historyId: number = -1;
   private listScroller: Scroller = new Scroller();
 

@@ -1,5 +1,82 @@
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { uiMaterial } from '@kit.ArkUI';
+import { hdsEffect } from '@kit.UIDesignKit';
+
+export function createLightFadeInAnimation(): AnimateParam {
+  const param: AnimateParam = {
+    duration: 110,
+    curve: Curve.EaseOut,
+  };
+  return param;
+}
+
+export function createLightFadeOutAnimation(): AnimateParam {
+  const param: AnimateParam = {
+    duration: 280,
+    curve: Curve.EaseOut,
+  };
+  return param;
+}
+
+export function buildPointLightGradient(
+  centerX: number,
+  centerY: number,
+  surfaceWidth: number,
+  emphasized: boolean
+): RadialGradientOptions {
+  const radius = Math.max(surfaceWidth * 0.68, 100);
+  const colors: Array<[ResourceColor, number]> = emphasized
+    ? [
+      ['#B8FFFFFF', 0.0],
+      ['#66FFFFFF', 0.34],
+      ['#1FFFFFFF', 0.68],
+      ['#00FFFFFF', 1.0],
+    ]
+    : [
+      ['#FFFFFFFF', 0.0],
+      ['#D9FFFFFF', 0.30],
+      ['#66FFFFFF', 0.62],
+      ['#00FFFFFF', 1.0],
+    ];
+  const options: RadialGradientOptions = {
+    center: [centerX, centerY],
+    radius: radius,
+    colors: colors,
+    repeating: false,
+  };
+  return options;
+}
+
+export function createPressHaloShadow(isPressed: boolean, emphasized: boolean): ShadowOptions {
+  const shadow: ShadowOptions = {
+    radius: isPressed ? 12 : 0,
+    color: isPressed ? (emphasized ? '#330A59F7' : '#14000000') : '#00000000',
+    offsetX: 0,
+    offsetY: isPressed ? 2 : 0,
+  };
+  return shadow;
+}
+
+export function createPressPointLightEffect(isPressed: boolean, emphasized: boolean): VisualEffect {
+  const builder = new hdsEffect.HdsEffectBuilder();
+  if (canIUse('SystemCapability.UIDesign.HDSComponent.Core')) {
+    const lightOptions: hdsEffect.PointLightOptions = {
+      color: Color.White,
+      intensity: isPressed ? (emphasized ? 0.65 : 0.9) : 0,
+      height: 44,
+      bloom: isPressed ? 0.45 : 0,
+    };
+    const pointLightEffect: hdsEffect.PointLightEffect = {
+      sourceType: isPressed
+        ? hdsEffect.PointLightSourceType.BRIGHT
+        : hdsEffect.PointLightSourceType.NONE,
+      illuminatedType: hdsEffect.PointLightIlluminatedType.BORDER_CONTENT,
+      options: lightOptions,
+    };
+    builder.pointLight(pointLightEffect);
+  }
+  return builder.buildEffect();
+}
 
 export function uiMaterialSupported(): boolean {
   return deviceInfo.apiAvailable('26.0.0');

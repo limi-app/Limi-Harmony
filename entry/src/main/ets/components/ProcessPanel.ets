@@ -1,4 +1,5 @@
 import { ActionButton } from './ActionButton';
+import { ImmersiveGlassPill } from './ImmersiveGlassPill';
 import { glassEffect } from './ImmersiveLight';
 
 @ComponentV2
@@ -107,7 +108,16 @@ export struct ProcessPanel {
   @Builder
   ProcessView() {
     Column() {
-      Row() {
+      ImmersiveGlassPill({
+        fullWidth: true,
+        pillPadding: 12,
+        pillRadius: 20,
+        bottomMargin: 12,
+        onPillClick: () => {
+          this.onIsEditingChange(true);
+          this.onEditTextChange(this.originalText);
+        },
+      }) {
         SymbolGlyph($r('sys.symbol.chevron_left'))
           .fontSize(20)
           .fontColor([$r('sys.color.icon_secondary')])
@@ -116,16 +126,6 @@ export struct ProcessPanel {
           .fontSize(14)
           .fontColor($r('sys.color.font_secondary'))
       }
-      .width('100%')
-      .padding(12)
-      .backgroundColor($r('sys.color.comp_background_tertiary'))
-      .backgroundEffect(glassEffect())
-      .borderRadius(20)
-      .margin({ bottom: 12 })
-      .onClick(() => {
-        this.onIsEditingChange(true);
-        this.onEditTextChange(this.originalText);
-      })
 
       this.ResultCard()
 
@@ -204,24 +204,26 @@ export struct ProcessPanel {
     Scroll() {
       Row({ space: 8 }) {
         ForEach(this.processedUrlList, (url: string) => {
-          Row({ space: 8 }) {
-            SymbolGlyph(this.urlIcon)
-              .fontSize(18)
-              .fontColor([$r('sys.color.icon_secondary')])
+          ImmersiveGlassPill({
+            fullWidth: false,
+            pillPadding: 12,
+            pillRadius: 20,
+            onPillClick: () => {
+              this.onCopy(url);
+            },
+          }) {
+            Row({ space: 8 }) {
+              SymbolGlyph(this.urlIcon)
+                .fontSize(18)
+                .fontColor([$r('sys.color.icon_secondary')])
 
-            Text(url)
-              .fontSize(12)
-              .fontColor($r('sys.color.font_primary'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text(url)
+                .fontSize(12)
+                .fontColor($r('sys.color.font_primary'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
           }
-          .padding(12)
-          .backgroundColor($r('sys.color.comp_background_tertiary'))
-          .backgroundEffect(glassEffect())
-          .borderRadius(20)
-          .onClick(() => {
-            this.onCopy(url);
-          })
         }, (url: string, index: number) => `${index}`)
       }.clip(false)
     }

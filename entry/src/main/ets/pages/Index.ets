@@ -76,7 +76,7 @@ struct Index {
   @Local isError: boolean = false;
   @Local isEditing: boolean = true;
   @Local editText: string = '';
-  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
+  @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
   @Local statusBarHeightVp: number = 46;
   @Local keyboardHeightVp: number = 0;
   @Local inputSheetType: SheetType = SheetType.BOTTOM;
