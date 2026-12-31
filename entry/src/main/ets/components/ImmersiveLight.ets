@@ -14,6 +14,9 @@ export function immersiveStateEnabled(): boolean {
 }
 
 export function applySheetMaterial(options: SheetOptions): SheetOptions {
+  if (options.keyboardAvoidMode === undefined) {
+    options.keyboardAvoidMode = SheetKeyboardAvoidMode.NONE;
+  }
   if (deviceInfo.apiAvailable('26.0.0')) {
     if (immersiveStateEnabled()) {
       const materialOptions: uiMaterial.ImmersiveOptions = {

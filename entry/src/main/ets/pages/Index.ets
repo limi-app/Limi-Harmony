@@ -78,6 +78,8 @@ struct Index {
   @Local editText: string = '';
   @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.ADAPTIVE;
   @Local statusBarHeightVp: number = 46;
+  @Local keyboardHeightVp: number = 0;
+  @Local inputSheetType: SheetType = SheetType.BOTTOM;
   @Local isFirefoxRuleEnabled: boolean = false;
   @Local isBraveCleanUrlsEnabled: boolean = false;
   @Local isBraveDebounceEnabled: boolean = false;
@@ -97,6 +99,13 @@ struct Index {
   private homeScroller: Scroller = new Scroller();
   private ruleScroller: Scroller = new Scroller();
   private settingScroller: Scroller = new Scroller();
+  private mainWindow: window.Window | null = null;
+  private onKeyboardHeightChange: (heightPx: number) => void = (heightPx: number) => {
+    const nextVp = heightPx > 0 ? this.getUIContext().px2vp(heightPx) : 0;
+    this.getUIContext().animateTo({ duration: 220, curve: Curve.FastOutSlowIn }, () => {
+      this.keyboardHeightVp = nextVp;
+    });
+  };
 
   async aboutToAppear(): Promise<void> {
     const hostContext = this.getUIContext().getHostContext();
@@ -105,10 +114,16 @@ struct Index {
       PreferencesHelper.init(context);
       await HistoryDB.init(context);
       window.getLastWindow(context).then((win: window.Window) => {
+        this.mainWindow = win;
         const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
         const topVp = this.getUIContext().px2vp(area.topRect.height);
         if (topVp > 0) {
           this.statusBarHeightVp = topVp;
+        }
+        try {
+          win.on('keyboardHeightChange', this.onKeyboardHeightChange);
+        } catch (err) {
+          hilog.warn(0x0001, 'Index', `subscribe keyboardHeightChange failed: ${err}`);
         }
       }).catch((err: BusinessError) => {
         hilog.warn(0x0001, 'Index', `getLastWindow avoidArea failed: ${err.code}`);
@@ -131,6 +146,16 @@ struct Index {
     });
     await this.loadHistory();
     this.customMaterialLevel = getMaterialLevel();
+  }
+
+  aboutToDisappear(): void {
+    if (this.mainWindow !== null) {
+      try {
+        this.mainWindow.off('keyboardHeightChange', this.onKeyboardHeightChange);
+      } catch (_e) {
+      }
+      this.mainWindow = null;
+    }
   }
 
   async onPageShow(): Promise<void> {
@@ -165,7 +190,10 @@ struct Index {
                   }
                 })
               } else {
-                SettingPage({ scroller: this.settingScroller })
+                SettingPage({
+                  scroller: this.settingScroller,
+                  keyboardHeightVp: this.keyboardHeightVp,
+                })
               }
             }
             .clip(false)
@@ -221,6 +249,9 @@ struct Index {
         height: SheetSize.FIT_CONTENT,
         showClose: true,
         title: { title: $r('app.string.process_link') },
+        onTypeDidChange: (sheetType: SheetType) => {
+          this.inputSheetType = sheetType;
+        },
         onDisappear: () => {
           this.showInputSheet = false;
           this.originalText = '';
@@ -339,38 +370,51 @@ struct Index {
 
   @Builder
   SheetContent() {
-    Column() {
-      ProcessPanel({
-        isEditing: this.isEditing,
-        onIsEditingChange: (v: boolean) => {
-          this.isEditing = v;
-        },
-        editText: this.editText,
-        onEditTextChange: (v: string) => {
-          this.editText = v;
-        },
-        originalText: this.originalText,
-        onOriginalTextChange: (v: string) => {
-          this.originalText = v;
-        },
-        processedText: this.processedText,
-        processedUrlList: this.processedUrlList,
-        isProcessing: this.isProcessing,
-        isEmpty: this.isEmpty,
-        isNotHasUrls: this.isNotHasUrls,
-        isError: this.isError,
-        showShareButton: true,
-        onConfirm: (text: string) => {
-          this.processInputText();
-        },
-        onCopy: (text: string) => {
-          copyToClipboard(this.getUIContext(), text);
-        },
-        onShare: (text: string) => {
-          this.shareText(text);
-        },
+    Scroll() {
+      Column() {
+        ProcessPanel({
+          isEditing: this.isEditing,
+          onIsEditingChange: (v: boolean) => {
+            this.isEditing = v;
+          },
+          editText: this.editText,
+          onEditTextChange: (v: string) => {
+            this.editText = v;
+          },
+          originalText: this.originalText,
+          onOriginalTextChange: (v: string) => {
+            this.originalText = v;
+          },
+          processedText: this.processedText,
+          processedUrlList: this.processedUrlList,
+          isProcessing: this.isProcessing,
+          isEmpty: this.isEmpty,
+          isNotHasUrls: this.isNotHasUrls,
+          isError: this.isError,
+          showShareButton: true,
+          onConfirm: (text: string) => {
+            this.processInputText();
+          },
+          onCopy: (text: string) => {
+            copyToClipboard(this.getUIContext(), text);
+          },
+          onShare: (text: string) => {
+            this.shareText(text);
+          },
+        })
+      }
+      .width('100%')
+      .padding({
+        left: 16,
+        right: 16,
+        bottom: this.inputSheetType === SheetType.BOTTOM && this.keyboardHeightVp > 0
+          ? this.keyboardHeightVp + 16
+          : 40,
       })
-    }.width('100%').padding({ left: 16, right: 16, bottom: 40 })
+    }
+    .width('100%')
+    .scrollBar(BarState.Off)
+    .edgeEffect(EdgeEffect.Spring)
   }
 
   async processInputText(): Promise<void> {

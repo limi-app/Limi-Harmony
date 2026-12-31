@@ -11,6 +11,7 @@ export struct ProcessPanel {
   @Param isProcessing: boolean = false;
   @Param isEmpty: boolean = false;
   @Param isNotHasUrls: boolean = false;
+  @Param isNoQrCodeFound: boolean = false;
   @Param isError: boolean = false;
   @Param urlIcon: Resource = $r('sys.symbol.link');
   @Param showShareButton: boolean = false;
@@ -143,6 +144,13 @@ export struct ProcessPanel {
         Row() {
           LoadingProgress().width(40).height(40).color($r('sys.color.brand'))
         }.width('100%').justifyContent(FlexAlign.Center).padding(12)
+      } else if (this.isNoQrCodeFound) {
+        Text($r('app.string.no_qr_code_found'))
+          .fontSize(14)
+          .fontColor($r('sys.color.font_secondary'))
+          .textAlign(TextAlign.Center)
+          .width('100%')
+          .padding(16)
       } else if (this.isEmpty) {
         Text($r('app.string.input_string_is_empty'))
           .fontSize(14)
@@ -176,13 +184,17 @@ export struct ProcessPanel {
                 .fontColor($r('sys.color.font_primary'))
                 .width('100%')
                 .copyOption(CopyOptions.LocalDevice)
-            }.width('100%')
+            }
+            .width('100%')
+            .constraintSize({ maxHeight: 240 })
+            .scrollBar(BarState.Auto)
           }
         }.width('100%').padding(16).alignItems(HorizontalAlign.Start)
       }
     }
     .width('100%')
-    .backgroundColor($r('sys.color.comp_background_list_card'))
+    .backgroundColor($r('sys.color.comp_background_tertiary'))
+    .backgroundEffect(glassEffect())
     .borderRadius(20)
     .margin({ bottom: 12 })
   }
@@ -230,8 +242,8 @@ export struct ProcessPanel {
           icon: $r('sys.symbol.share'),
           label: $r('app.string.share'),
           styleMode: ButtonStyleMode.NORMAL,
-          isEnabled: !this.isProcessing && !this.isEmpty && !this.isNotHasUrls && !this.isError &&
-            this.processedText.length > 0,
+          isEnabled: !this.isProcessing && !this.isEmpty && !this.isNotHasUrls && !this.isNoQrCodeFound &&
+            !this.isError && this.processedText.length > 0,
           onButtonClick: () => {
             this.onShare(this.processedText);
           },
@@ -242,8 +254,8 @@ export struct ProcessPanel {
         icon: $r('sys.symbol.plus_square_on_square'),
         label: $r('app.string.copy'),
         styleMode: ButtonStyleMode.NORMAL,
-        isEnabled: !this.isProcessing && !this.isEmpty && !this.isNotHasUrls && !this.isError &&
-          this.processedText.length > 0,
+        isEnabled: !this.isProcessing && !this.isEmpty && !this.isNotHasUrls && !this.isNoQrCodeFound &&
+          !this.isError && this.processedText.length > 0,
         onButtonClick: () => {
           this.onCopy(this.processedText);
         },

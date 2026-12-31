@@ -29,7 +29,9 @@ export struct SettingPage {
   @Local showTokenSheet: boolean = false;
   @Local tokenDraft: string = '';
   @Local appVersion: string = '';
+  @Local tokenSheetType: SheetType = SheetType.BOTTOM;
   @Param scroller?: Scroller = undefined;
+  @Param keyboardHeightVp: number = 0;
 
   async aboutToAppear(): Promise<void> {
     this.incognitoModeEnabled = PreferencesHelper.getBoolean(RuleIds.INCOGNITO_MODE, false);
@@ -106,51 +108,62 @@ export struct SettingPage {
 
   @Builder
   GitHubTokenSheet() {
-    Column({ space: 12 }) {
-      Text($r('app.string.github_token_dialog_hint'))
-        .fontSize(13)
-        .fontColor($r('sys.color.font_secondary'))
-        .width('100%')
+    Scroll() {
+      Column({ space: 12 }) {
+        Text($r('app.string.github_token_dialog_hint'))
+          .fontSize(13)
+          .fontColor($r('sys.color.font_secondary'))
+          .width('100%')
 
-      TextInput({ text: this.tokenDraft, placeholder: $r('app.string.github_token_placeholder') })
-        .type(InputType.Password)
-        .width('100%')
-        .borderRadius(16)
-        .backgroundColor($r('sys.color.comp_background_tertiary'))
-        .onChange((value: string) => {
-          this.tokenDraft = value;
-        })
+        TextInput({ text: this.tokenDraft, placeholder: $r('app.string.github_token_placeholder') })
+          .type(InputType.Password)
+          .width('100%')
+          .borderRadius(16)
+          .backgroundColor($r('sys.color.comp_background_tertiary'))
+          .onChange((value: string) => {
+            this.tokenDraft = value;
+          })
 
-      Row({ space: 8 }) {
-        ActionButton({
-          icon: $r('sys.symbol.trash'),
-          label: $r('app.string.clear'),
-          styleMode: ButtonStyleMode.NORMAL,
-          isEnabled: this.hasGitHubToken || this.tokenDraft.trim().length > 0,
-          onButtonClick: () => {
-            this.tokenDraft = '';
-            PreferencesHelper.setString(RuleIds.GITHUB_TOKEN, '');
-            this.hasGitHubToken = false;
-            this.showTokenSheet = false;
-          },
-        })
+        Row({ space: 8 }) {
+          ActionButton({
+            icon: $r('sys.symbol.trash'),
+            label: $r('app.string.clear'),
+            styleMode: ButtonStyleMode.NORMAL,
+            isEnabled: this.hasGitHubToken || this.tokenDraft.trim().length > 0,
+            onButtonClick: () => {
+              this.tokenDraft = '';
+              PreferencesHelper.setString(RuleIds.GITHUB_TOKEN, '');
+              this.hasGitHubToken = false;
+              this.showTokenSheet = false;
+            },
+          })
 
-        ActionButton({
-          icon: $r('sys.symbol.checkmark'),
-          label: $r('app.string.confirm'),
-          styleMode: ButtonStyleMode.EMPHASIZED,
-          isEnabled: true,
-          onButtonClick: () => {
-            const trimmed = this.tokenDraft.trim();
-            PreferencesHelper.setString(RuleIds.GITHUB_TOKEN, trimmed);
-            this.hasGitHubToken = trimmed.length > 0;
-            this.showTokenSheet = false;
-          },
-        })
-      }.width('100%')
+          ActionButton({
+            icon: $r('sys.symbol.checkmark'),
+            label: $r('app.string.confirm'),
+            styleMode: ButtonStyleMode.EMPHASIZED,
+            isEnabled: true,
+            onButtonClick: () => {
+              const trimmed = this.tokenDraft.trim();
+              PreferencesHelper.setString(RuleIds.GITHUB_TOKEN, trimmed);
+              this.hasGitHubToken = trimmed.length > 0;
+              this.showTokenSheet = false;
+            },
+          })
+        }.width('100%')
+      }
+      .width('100%')
+      .padding({
+        left: 16,
+        right: 16,
+        bottom: this.tokenSheetType === SheetType.BOTTOM && this.keyboardHeightVp > 0
+          ? this.keyboardHeightVp + 16
+          : 40,
+      })
     }
     .width('100%')
-    .padding({ left: 16, right: 16, bottom: 40 })
+    .scrollBar(BarState.Off)
+    .edgeEffect(EdgeEffect.Spring)
   }
 
   build() {
@@ -169,6 +182,9 @@ export struct SettingPage {
       height: SheetSize.FIT_CONTENT,
       showClose: true,
       title: { title: $r('app.string.github_token') },
+      onTypeDidChange: (sheetType: SheetType) => {
+        this.tokenSheetType = sheetType;
+      },
       onDisappear: () => {
         this.showTokenSheet = false;
       },
