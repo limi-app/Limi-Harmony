@@ -1,4 +1,4 @@
-import { HdsListItemCard, SuffixArrow, SuffixCustomBuilder, SuffixTextAndArrow } from '@kit.UIDesignKit';
+import { HdsListItemCard, SuffixArrow, SuffixTextAndArrow } from '@kit.UIDesignKit';
 import { TextModifier } from '@kit.ArkUI';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { createToggleMaterial } from './ImmersiveLight';
@@ -121,64 +121,77 @@ export struct SwitchItem {
     }
   }
 
-  buildDescriptionModifier(): TextModifier | undefined {
-    const color = this.isEnabled ? $r('sys.color.font_secondary') : $r('sys.color.font_tertiary');
-    const mod = new TextModifier().fontColor(color);
-    if (this.maxLines > 0) {
-      mod.maxLines(this.maxLines).textOverflow({ overflow: TextOverflow.Ellipsis });
-    }
-    return mod;
-  }
-
   @Builder
-  toggleSuffix() {
-    Row({ space: 10 }) {
-      if (this.clickable) {
-        SymbolGlyph($r('sys.symbol.chevron_right'))
-          .fontSize(16)
-          .fontColor([$r('sys.color.icon_secondary')])
-      }
-      if (deviceInfo.apiAvailable('26.0.0')) {
-        Toggle({ type: ToggleType.Switch, isOn: this.checked })
-          .enabled(this.isEnabled)
-          .onChange((isOn: boolean) => {
-            this.handleToggle(isOn);
-          })
-          .systemMaterial(createToggleMaterial())
-      } else {
-        Toggle({ type: ToggleType.Switch, isOn: this.checked })
-          .enabled(this.isEnabled)
-          .onChange((isOn: boolean) => {
-            this.handleToggle(isOn);
-          })
-      }
+  toggleControl() {
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      Toggle({ type: ToggleType.Switch, isOn: this.checked })
+        .enabled(this.isEnabled)
+        .onChange((isOn: boolean) => {
+          this.handleToggle(isOn);
+        })
+        .systemMaterial(createToggleMaterial())
+    } else {
+      Toggle({ type: ToggleType.Switch, isOn: this.checked })
+        .enabled(this.isEnabled)
+        .onChange((isOn: boolean) => {
+          this.handleToggle(isOn);
+        })
     }
-    .alignItems(VerticalAlign.Center)
-    .margin({ right: this.clickable ? 4 : 0 })
   }
 
   build() {
-    HdsListItemCard({
-      textItem: {
-        primaryText: {
-          text: this.title,
-          modifier: this.isEnabled ? undefined : new TextModifier().fontColor($r('sys.color.font_tertiary'))
-        },
-        description: this.hasSummary() ? {
-          text: this.summary,
-          modifier: this.buildDescriptionModifier()
-        } : undefined
-      },
-      suffixItem: new SuffixCustomBuilder((): void => {
-        this.toggleSuffix()
-      }),
-      cardPrefixMargin: 0,
-      cardSuffixMargin: 0,
-      cardBackgroundColor: Color.Transparent,
-      onClick: this.clickable ? () => {
-        this.onItemClick();
-      } : undefined
+    Row() {
+      Column({ space: 2 }) {
+        Text(this.title)
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.isEnabled ? $r('sys.color.font_primary') : $r('sys.color.font_tertiary'))
+          .width('100%')
+
+        if (this.hasSummary()) {
+          Text(this.summary)
+            .fontSize(14)
+            .fontColor(this.isEnabled ? $r('sys.color.font_secondary') : $r('sys.color.font_tertiary'))
+            .maxLines(this.maxLines > 0 ? this.maxLines : undefined)
+            .textOverflow(this.maxLines > 0 ? { overflow: TextOverflow.Ellipsis } : undefined)
+            .width('100%')
+        }
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+      .margin({ right: 12 })
+
+      Row({ space: 8 }) {
+        if (this.clickable) {
+          SymbolGlyph($r('sys.symbol.chevron_right'))
+            .fontSize(16)
+            .fontColor([$r('sys.color.icon_secondary')])
+        }
+        this.toggleControl()
+      }
+      .alignItems(VerticalAlign.Center)
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 56 })
+    .padding({
+      left: 8,
+      right: 6,
+      top: 12,
+      bottom: 12,
     })
+    .borderRadius(16)
+    .alignItems(VerticalAlign.Center)
+    .stateStyles({
+      normal: {
+        .backgroundColor(Color.Transparent)
+      },
+      pressed: {
+        .backgroundColor(this.clickable ? $r('sys.color.interactive_click') : Color.Transparent)
+      },
+    })
+    .onClick(this.clickable ? () => {
+      this.onItemClick();
+    } : undefined)
   }
 }
 

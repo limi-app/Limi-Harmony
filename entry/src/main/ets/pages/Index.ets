@@ -79,13 +79,14 @@ struct Index {
   @Local customMaterialLevel: hdsMaterial.MaterialLevel = hdsMaterial.MaterialLevel.EXQUISITE;
   @Local keyboardHeightVp: number = 0;
   @Local inputSheetType: SheetType = SheetType.BOTTOM;
-  @Local isFirefoxRuleEnabled: boolean = false;
-  @Local isBraveCleanUrlsEnabled: boolean = false;
-  @Local isBraveDebounceEnabled: boolean = false;
-  @Local isBraveQueryFilterEnabled: boolean = false;
-  @Local isClearUrlsEnabled: boolean = false;
-  @Local isUntrackerEnabled: boolean = false;
+  @Local anyCloudRuleEnabled: boolean = false;
   @Local isSyncing: boolean = false;
+  private isFirefoxRuleEnabled: boolean = false;
+  private isBraveCleanUrlsEnabled: boolean = false;
+  private isBraveDebounceEnabled: boolean = false;
+  private isBraveQueryFilterEnabled: boolean = false;
+  private isClearUrlsEnabled: boolean = false;
+  private isUntrackerEnabled: boolean = false;
   @Local cloudVersionTime: number = 0;
   @Local braveCleanUrlsVersion: string = '';
   @Local braveDebounceVersion: string = '';
@@ -126,6 +127,7 @@ struct Index {
     this.isBraveQueryFilterEnabled = PreferencesHelper.getBoolean(RuleIds.BRAVE_QUERY_FILTER, false);
     this.isClearUrlsEnabled = PreferencesHelper.getBoolean(RuleIds.CLEAR_URLS, false);
     this.isUntrackerEnabled = PreferencesHelper.getBoolean(RuleIds.UNTRACKER, false);
+    this.anyCloudRuleEnabled = this.computeAnyCloudRuleEnabled();
     this.cloudVersionTime = PreferencesHelper.getLong(FirefoxRuleKeys.QUERY_STRIPPING_LAST_MODIFIED, 0);
     this.braveCleanUrlsVersion = PreferencesHelper.getString(CleanUrlsRuleKeys.VERSION_HASH, '');
     this.braveDebounceVersion = PreferencesHelper.getString(DebounceRuleKeys.VERSION_HASH, '');
@@ -212,7 +214,7 @@ struct Index {
     .mode(NavigationMode.Stack)
     .titleBar(buildTitleBarOpts(this.currentPage === 0 ? 'Limi' : MENU_CONFIG[this.currentPage].label,
       this.customMaterialLevel,
-      this.currentPage === 1 && this.isAnyCloudRuleEnabled() ? {
+      this.currentPage === 1 && this.anyCloudRuleEnabled ? {
         menu: {
           value: this.isSyncing ? [] : [{
             content: {
@@ -513,7 +515,7 @@ struct Index {
     if (this.isSyncing) {
       return;
     }
-    if (!this.isAnyCloudRuleEnabled()) {
+    if (!this.anyCloudRuleEnabled) {
       return;
     }
     this.isSyncing = true;
@@ -575,9 +577,13 @@ struct Index {
       default:
         break;
     }
+    const nextAny = this.computeAnyCloudRuleEnabled();
+    if (nextAny !== this.anyCloudRuleEnabled) {
+      this.anyCloudRuleEnabled = nextAny;
+    }
   }
 
-  isAnyCloudRuleEnabled(): boolean {
+  private computeAnyCloudRuleEnabled(): boolean {
     return this.isFirefoxRuleEnabled || this.isBraveCleanUrlsEnabled ||
       this.isBraveDebounceEnabled || this.isBraveQueryFilterEnabled ||
       this.isClearUrlsEnabled || this.isUntrackerEnabled;

@@ -107,6 +107,18 @@ export struct RulePage {
       summary: $r('app.string.cloud_rules_not_synced'),
     },
   ];
+  private readonly ruleSections: ListGroupSection[] = [
+    new ListGroupSection(
+      $r('app.string.local_rules_group'),
+      this.localRuleItems,
+      (item: PreferenceItem) => (item as RuleItem).id,
+    ),
+    new ListGroupSection(
+      $r('app.string.cloud_rules_group'),
+      this.cloudRuleItems,
+      (item: PreferenceItem) => (item as RuleItem).id,
+    ),
+  ];
 
   async aboutToAppear(): Promise<void> {
     this.ruleStates = new Map<string, boolean>([
@@ -280,13 +292,6 @@ export struct RulePage {
     return item.summary;
   }
 
-  getRuleSections(): ListGroupSection[] {
-    return [
-      new ListGroupSection($r('app.string.local_rules_group'), this.localRuleItems),
-      new ListGroupSection($r('app.string.cloud_rules_group'), this.cloudRuleItems),
-    ];
-  }
-
   @Builder
   renderRuleItem(item: PreferenceItem, index: number) {
     SwitchItem({
@@ -305,7 +310,7 @@ export struct RulePage {
 
   build() {
     PreferenceGroup({
-      sections: this.getRuleSections(),
+      sections: this.ruleSections,
       itemContent: (item: PreferenceItem, index: number) => {
         this.renderRuleItem(item, index);
       },
